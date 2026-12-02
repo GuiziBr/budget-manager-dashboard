@@ -104,6 +104,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 ### Phase 2 — Read-only Recurring screen
 
 #### RC-05 Recurring screen: list, sections and states (R-01, R-02, R-03, R-10)
+- **Status: done (2026-12-02).** `RecurringScreen`, `BillSection`, `BillList` and `BillRowMenu` in `src/components/recurring/`; `monthName` and `shortMonthLabel` added to `src/lib/month.ts`. The menu entries and the Add button are unwired until RC-06 to RC-09. Not yet checked in the browser against the real API (backend was not running).
 - **Goal:** `/recurring` shows the real bills, split into Active and Cancelled, with every state. No actions yet: the row menu has Edit, Cancel and Delete entries that do nothing until RC-06 to RC-08.
 - **Includes:**
   - replace `ComingSoon` in `src/app/(app)/recurring/page.tsx` with `RecurringScreen` (`src/components/recurring/`); header with the heading, the count of active bills and the **Add recurring bill** button (does nothing until RC-09);
