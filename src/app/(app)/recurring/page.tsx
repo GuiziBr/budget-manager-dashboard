@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/ComingSoon"
+import { RecurringScreen } from "@/components/recurring/RecurringScreen"
 
 export default function RecurringPage() {
-	return <ComingSoon />
+	return <RecurringScreen />
 }

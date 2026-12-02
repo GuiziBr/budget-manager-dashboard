@@ -493,6 +493,38 @@ export const translations = {
 		}
 	},
 	recurring: {
+		title: "Recurring",
+		activeCount: "{n} active",
+		addBill: "Add recurring bill",
+		loading: "Loading recurring bills",
+		loadError: "Couldn't load the recurring bills",
+		retry: "Retry",
+		empty: "No recurring bills yet. Add one from the Month screen",
+		sections: {
+			active: "Active",
+			cancelled: "Cancelled"
+		},
+		columns: {
+			description: "Description",
+			amount: "Amount",
+			category: "Category",
+			paymentType: "Payment type",
+			store: "Store",
+			starts: "Starts",
+			monthsRunning: "Months running"
+		},
+		monthN: "Month {n}",
+		endsBadge: "Ends {month}",
+		startsOn: "Starts {month}",
+		deleted: "(deleted)",
+		none: "—",
+		rowActions: "Actions for {name}",
+		menu: {
+			edit: "Edit",
+			cancel: "Cancel bill",
+			changeEnd: "Change end month",
+			delete: "Delete"
+		},
 		form: {
 			validation: {
 				monthsAlreadyPaid: "Enter a whole number, 0 or more."
