@@ -58,6 +58,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 - **Backend:** this task *is* the check for **Q-1** and **Q-2**. If Q-1 differs (the bill disappears from its last month, or `cancelledAt` is exclusive), the dialog's select, the toast and the "Ends {Month}" badge switch to "first month without it", and RC-01's status rules and RC-02's builder change accordingly.
 
 #### RC-01 Bill rows: status, months running, sections (`lib/recurring-rows.ts`)
+- **Status: done (2026-12-01).** `src/lib/recurring-rows.ts` with tests; `lookups` is four `Map<id, name>` and a missing id gives `{ name: "", deleted: true }`.
 - **Goal:** everything the list shows, as pure tested functions.
 - **Includes:**
   - `billStatus(bill, now)` → `active | ending | cancelled | upcoming`, per the spec's definitions (UTC months);
