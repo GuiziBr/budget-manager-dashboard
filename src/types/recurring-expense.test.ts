@@ -1,5 +1,8 @@
 import { expectTypeOf, test } from "vitest"
-import type { RecurringExpense } from "./recurring-expense"
+import type {
+	RecurringExpense,
+	UpdateRecurringExpenseInput
+} from "./recurring-expense"
 
 test("RecurringExpense matches the API resource", () => {
 	expectTypeOf<RecurringExpense>().toEqualTypeOf<{
@@ -16,5 +19,14 @@ test("RecurringExpense matches the API resource", () => {
 		createdAt: string
 		updatedAt: string
 		deletedAt: null
+	}>()
+})
+
+test("UpdateRecurringExpenseInput has only the editable fields, all optional", () => {
+	expectTypeOf<UpdateRecurringExpenseInput>().toEqualTypeOf<{
+		description?: string
+		amount?: number
+		cancelledAt?: string
+		monthsAlreadyPaid?: number
 	}>()
 })

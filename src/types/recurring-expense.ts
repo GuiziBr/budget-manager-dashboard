@@ -15,3 +15,11 @@ export interface RecurringExpense {
 	updatedAt: IsoDate
 	deletedAt: null
 }
+
+/** `PATCH /recurring-expenses/:id`: at least one field. `cancelledAt` can't go back to `null` (BE-2). */
+export interface UpdateRecurringExpenseInput {
+	description?: string
+	amount?: number
+	cancelledAt?: IsoDate
+	monthsAlreadyPaid?: number
+}
