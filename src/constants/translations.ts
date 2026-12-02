@@ -512,6 +512,12 @@ export const translations = {
 		envelopeGone: "This envelope no longer exists.",
 		futureDate: "The purchase date can't be in the future.",
 		generic: "Something went wrong. Try again.",
+		recurring: {
+			gone: "This recurring bill no longer exists.",
+			saveFailed: "Couldn't save the recurring bill. Try again.",
+			cancelFailed: "Couldn't cancel the bill. Try again.",
+			deleteFailed: "Couldn't delete the recurring bill. Try again."
+		},
 		lookup: {
 			names: {
 				category: { item: "category", withArticle: "A category" },

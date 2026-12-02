@@ -19,9 +19,13 @@ export type ApiErrorContext =
 	| { action: "changePlanAmount" }
 	| { action: "saveLookup"; lookup: LookupField; name: string }
 	| { action: "deleteLookup"; lookup: LookupField; name: string }
+	| { action: "saveRecurring" }
+	| { action: "cancelRecurring" }
+	| { action: "deleteRecurring" }
 	| { action: "mutate" }
 
 export type ApiErrorKind =
+	| "recurringGone"
 	| "duplicateName"
 	| "inUse"
 	| "lookupItemGone"
@@ -137,6 +141,38 @@ function describeLookupError(
 	}
 }
 
+type RecurringContext = Extract<
+	ApiErrorContext,
+	{ action: "saveRecurring" | "cancelRecurring" | "deleteRecurring" }
+>
+
+/**
+ * The recurring endpoints only answer 400, 404 and 500, so a 409 or 422 here is
+ * unexpected and must not borrow the Month messages.
+ */
+function describeRecurringError(
+	error: unknown,
+	context: RecurringContext
+): DescribedApiError {
+	const status = error instanceof ApiError ? error.status : undefined
+
+	if (context.action === "deleteRecurring") {
+		if (status === 404) return { kind: "alreadyDeleted", message: "" }
+		return { kind: "generic", message: errors.recurring.deleteFailed }
+	}
+
+	if (status === 404) {
+		return { kind: "recurringGone", message: errors.recurring.gone }
+	}
+	return {
+		kind: "generic",
+		message:
+			context.action === "cancelRecurring"
+				? errors.recurring.cancelFailed
+				: errors.recurring.saveFailed
+	}
+}
+
 /**
  * Maps a backend error to the message in the Month spec §4, using what the user was
  * doing to tell apart responses that share a status. Anything unmatched, including
@@ -160,6 +196,14 @@ export function describeApiError(
 ): DescribedApiError | DescribedLookupError {
 	if (context.action === "saveLookup" || context.action === "deleteLookup") {
 		return describeLookupError(error, context)
+	}
+
+	if (
+		context.action === "saveRecurring" ||
+		context.action === "cancelRecurring" ||
+		context.action === "deleteRecurring"
+	) {
+		return describeRecurringError(error, context)
 	}
 
 	if (!(error instanceof ApiError)) return generic()

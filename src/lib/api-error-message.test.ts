@@ -318,3 +318,81 @@ describe("isAlreadyDeleted", () => {
 		expect(isAlreadyDeleted(new Error("x"))).toBe(false)
 	})
 })
+
+describe("saving a recurring bill", () => {
+	const ctx = { action: "saveRecurring" } as const
+	const failed = "Couldn't save the recurring bill. Try again."
+
+	it("404 says the bill no longer exists", () => {
+		expect(describeApiError(new ApiError("not found", 404), ctx)).toEqual({
+			kind: "recurringGone",
+			message: "This recurring bill no longer exists."
+		})
+	})
+
+	it.each([400, 409, 422, 500])(
+		"%i gives the generic save message, never the backend text",
+		(status) => {
+			expect(
+				describeApiError(new ApiError("raw backend text", status), ctx)
+			).toEqual({ kind: "generic", message: failed })
+		}
+	)
+
+	it("a network failure gives the generic save message", () => {
+		expect(getApiErrorMessage(new TypeError("fetch failed"), ctx)).toBe(failed)
+	})
+})
+
+describe("cancelling a recurring bill", () => {
+	const ctx = { action: "cancelRecurring" } as const
+	const failed = "Couldn't cancel the bill. Try again."
+
+	it("404 says the bill no longer exists", () => {
+		expect(describeApiError(new ApiError("not found", 404), ctx)).toEqual({
+			kind: "recurringGone",
+			message: "This recurring bill no longer exists."
+		})
+	})
+
+	it("400 (the date was refused) gives the cancel message", () => {
+		const error = new ApiError(
+			"cancelledAt must be on or after the first day of the current month",
+			400
+		)
+		expect(describeApiError(error, ctx)).toEqual({
+			kind: "generic",
+			message: failed
+		})
+	})
+
+	it.each([409, 422, 500])("%i gives the cancel message", (status) => {
+		expect(getApiErrorMessage(new ApiError("raw", status), ctx)).toBe(failed)
+	})
+
+	it("a network failure gives the cancel message", () => {
+		expect(getApiErrorMessage(new TypeError("fetch failed"), ctx)).toBe(failed)
+	})
+})
+
+describe("deleting a recurring bill", () => {
+	const ctx = { action: "deleteRecurring" } as const
+	const failed = "Couldn't delete the recurring bill. Try again."
+
+	it("404 counts as deleted, with no message", () => {
+		expect(describeApiError(new ApiError("not found", 404), ctx)).toEqual({
+			kind: "alreadyDeleted",
+			message: ""
+		})
+	})
+
+	it.each([400, 409, 422, 500])("%i gives the delete message", (status) => {
+		expect(
+			describeApiError(new ApiError("raw backend text", status), ctx)
+		).toEqual({ kind: "generic", message: failed })
+	})
+
+	it("a network failure gives the delete message", () => {
+		expect(getApiErrorMessage(new TypeError("fetch failed"), ctx)).toBe(failed)
+	})
+})
