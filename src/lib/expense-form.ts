@@ -164,9 +164,11 @@ export function createExpenseFormSchema(
 		})
 }
 
-/** A whole number (0 or more) typed as digits, or `null`. */
+/** A whole number (0 or more) typed as digits, or `null` when it isn't digits or is too large to be exact. */
 export function parseWhole(input: string): number | null {
-	return /^\d+$/.test(input.trim()) ? Number(input.trim()) : null
+	if (!/^\d+$/.test(input.trim())) return null
+	const value = Number(input.trim())
+	return Number.isSafeInteger(value) ? value : null
 }
 
 /** The payments of the plan being typed, or `null` while it isn't a valid plan. */

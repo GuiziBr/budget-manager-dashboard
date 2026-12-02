@@ -63,6 +63,13 @@ describe("billFormSchema", () => {
 		)
 	})
 
+	it("rejects a starting count too large to be exact", () => {
+		expect(parseMonthsAlreadyPaid("9".repeat(400))).toBeNull()
+		expect(issues(values({ monthsAlreadyPaid: "9".repeat(400) }))).toEqual([
+			"monthsAlreadyPaid"
+		])
+	})
+
 	it.each(["-1", "1.5", "x", "1e2"])("rejects the starting count %j", (n) => {
 		expect(issues(values({ monthsAlreadyPaid: n }))).toEqual([
 			"monthsAlreadyPaid"
