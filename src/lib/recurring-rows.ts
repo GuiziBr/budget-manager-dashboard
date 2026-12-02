@@ -42,13 +42,13 @@ const DELETED_NAME = ""
 const monthIndex = ({ year, month }: Month) => year * 12 + (month - 1)
 
 // Dates arrive as YYYY-MM-DD or a full timestamp; the month is read in UTC like the backend
-const monthOf = (iso: string): Month => {
+export const monthOf = (iso: string): Month => {
 	const month = parseMonth(iso.slice(0, 7))
 	if (!month) throw new Error(`Unreadable date: ${iso}`)
 	return month
 }
 
-const lastMonthOf = (bill: RecurringExpense): Month | null =>
+export const lastMonthOf = (bill: RecurringExpense): Month | null =>
 	bill.cancelledAt ? monthOf(bill.cancelledAt) : null
 
 export function billStatus(bill: RecurringExpense, now: Date): BillStatus {

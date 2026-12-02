@@ -492,6 +492,13 @@ export const translations = {
 				"You can edit this month. Envelopes of past months can't be changed."
 		}
 	},
+	recurring: {
+		form: {
+			validation: {
+				monthsAlreadyPaid: "Enter a whole number, 0 or more."
+			}
+		}
+	},
 	errors: {
 		monthExists: "{month} is already open.",
 		monthNotEmpty: "Remove this month's expenses, incomes and envelopes first.",
