@@ -10,6 +10,7 @@ import {
 import { ApiError, api } from "@/lib/api"
 import { type SortState, toSortParams } from "@/lib/expense-sort"
 import { isUuid } from "@/lib/id"
+import { RECURRING_EXPENSES_QUERY_KEY } from "@/lib/query-keys"
 import type {
 	CreateExpenseInput,
 	Expense,
@@ -100,9 +101,17 @@ export function useCreateExpense() {
 	return useMutation({
 		mutationFn: (input: CreateExpenseInput) =>
 			api.post<Expense>("expenses", input),
-		// Installments and recurring bills can land in other months too
-		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY })
+		// Installments and recurring bills can land in other months too. A new
+		// recurring bill is also a new entry on the Recurring screen.
+		onSuccess: (_expense, input) =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY }),
+				input.type === "recurring"
+					? queryClient.invalidateQueries({
+							queryKey: RECURRING_EXPENSES_QUERY_KEY
+						})
+					: undefined
+			])
 	})
 }
 

@@ -2,6 +2,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ApiError, api } from "@/lib/api"
+import { RECURRING_EXPENSES_QUERY_KEY } from "@/lib/query-keys"
 import { createQueryWrapper } from "@/test/query-wrapper"
 import type { Expense, ExpensePage } from "@/types"
 import {
@@ -161,6 +162,79 @@ describe("useCreateExpense", () => {
 
 		expect(post).toHaveBeenCalledWith("expenses", input)
 		expect(invalidate).toHaveBeenCalledWith({ queryKey: EXPENSES_QUERY_KEY })
+		expect(invalidate).not.toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+	})
+
+	it("also refreshes the recurring bills for a recurring create", async () => {
+		vi.spyOn(api, "post").mockResolvedValue(makeExpense("e1"))
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useCreateExpense(), { wrapper })
+		await act(() =>
+			result.current.mutateAsync({
+				type: "recurring",
+				budgetPeriodId: "p1",
+				categoryId: "c1",
+				paymentTypeId: "t1",
+				description: "Hydro",
+				amount: 120
+			})
+		)
+
+		expect(invalidate).toHaveBeenCalledWith({ queryKey: EXPENSES_QUERY_KEY })
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+	})
+
+	it("leaves the recurring bills alone for an installment create", async () => {
+		vi.spyOn(api, "post").mockResolvedValue(makeExpense("e1"))
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useCreateExpense(), { wrapper })
+		await act(() =>
+			result.current.mutateAsync({
+				type: "installment",
+				budgetPeriodId: "p1",
+				categoryId: "c1",
+				paymentTypeId: "t1",
+				description: "Phone",
+				amountPerInstallment: 100,
+				totalInstallments: 3,
+				paymentIntervalDays: 30,
+				firstPurchasedAt: "2026-11-01"
+			})
+		)
+
+		expect(invalidate).not.toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+	})
+
+	it("refreshes nothing when the request fails", async () => {
+		vi.spyOn(api, "post").mockRejectedValue(new Error("boom"))
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useCreateExpense(), { wrapper })
+		await act(() =>
+			result.current
+				.mutateAsync({
+					type: "recurring",
+					budgetPeriodId: "p1",
+					categoryId: "c1",
+					paymentTypeId: "t1",
+					description: "Hydro",
+					amount: 120
+				})
+				.catch(() => undefined)
+		)
+
+		expect(invalidate).not.toHaveBeenCalled()
 	})
 })
 

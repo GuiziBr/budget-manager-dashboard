@@ -1,11 +1,13 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import { LOOKUP_STALE_TIME_MS } from "@/lib/constants"
-import type { Id, RecurringExpense } from "@/types"
+import { RECURRING_EXPENSES_QUERY_KEY } from "@/lib/query-keys"
+import type { Id, RecurringExpense, UpdateRecurringExpenseInput } from "@/types"
+import { EXPENSES_QUERY_KEY } from "./use-expenses"
 
-export const RECURRING_EXPENSES_QUERY_KEY = ["recurring-expenses"] as const
+export { RECURRING_EXPENSES_QUERY_KEY }
 
 export function recurringExpenseQueryKey(id: Id | undefined) {
 	return [...RECURRING_EXPENSES_QUERY_KEY, id] as const
@@ -21,5 +23,46 @@ export function useRecurringExpense(id: Id | undefined) {
 		queryFn: () => api.get<RecurringExpense>(`recurring-expenses/${id}`),
 		enabled: id !== undefined,
 		staleTime: LOOKUP_STALE_TIME_MS
+	})
+}
+
+/** Every bill: active, cancelled and future. The API has no filter or paging. */
+export function useRecurringExpenses() {
+	return useQuery({
+		queryKey: RECURRING_EXPENSES_QUERY_KEY,
+		queryFn: () => api.get<RecurringExpense[]>("recurring-expenses"),
+		staleTime: LOOKUP_STALE_TIME_MS
+	})
+}
+
+/**
+ * Edits a bill or cancels it (`cancelledAt`). A new starting count changes the
+ * `monthsRunning` of rows already generated, so it also refreshes the expenses.
+ */
+export function useUpdateRecurringExpense() {
+	const queryClient = useQueryClient()
+
+	return useMutation({
+		mutationFn: ({ id, ...input }: UpdateRecurringExpenseInput & { id: Id }) =>
+			api.patch<RecurringExpense>(`recurring-expenses/${id}`, input),
+		onSuccess: (_bill, { monthsAlreadyPaid }) =>
+			Promise.all([
+				queryClient.invalidateQueries({
+					queryKey: RECURRING_EXPENSES_QUERY_KEY
+				}),
+				monthsAlreadyPaid !== undefined
+					? queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY })
+					: undefined
+			])
+	})
+}
+
+export function useDeleteRecurringExpense() {
+	const queryClient = useQueryClient()
+
+	return useMutation({
+		mutationFn: (id: Id) => api.delete<void>(`recurring-expenses/${id}`),
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: RECURRING_EXPENSES_QUERY_KEY })
 	})
 }

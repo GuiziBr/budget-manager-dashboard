@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { api } from "@/lib/api"
 import { createQueryWrapper } from "@/test/query-wrapper"
-import { useRecurringExpense } from "./use-recurring-expense"
+import { EXPENSES_QUERY_KEY } from "./use-expenses"
+import {
+	RECURRING_EXPENSES_QUERY_KEY,
+	useDeleteRecurringExpense,
+	useRecurringExpense,
+	useRecurringExpenses,
+	useUpdateRecurringExpense
+} from "./use-recurring-expense"
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -44,5 +51,109 @@ describe("useRecurringExpense", () => {
 		renderHook(() => useRecurringExpense(undefined), { wrapper })
 
 		expect(get).not.toHaveBeenCalled()
+	})
+})
+
+describe("useRecurringExpenses", () => {
+	it("loads every bill", async () => {
+		const get = vi.spyOn(api, "get").mockResolvedValue([bill])
+		const { wrapper } = createQueryWrapper()
+
+		const { result } = renderHook(() => useRecurringExpenses(), { wrapper })
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true))
+		expect(result.current.data).toEqual([bill])
+		expect(get).toHaveBeenCalledWith("recurring-expenses")
+	})
+})
+
+describe("useUpdateRecurringExpense", () => {
+	it("patches only the given fields and refreshes the bills", async () => {
+		const patch = vi.spyOn(api, "patch").mockResolvedValue(bill)
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useUpdateRecurringExpense(), {
+			wrapper
+		})
+		await act(() =>
+			result.current.mutateAsync({ id: "r1", description: "Water" })
+		)
+
+		expect(patch).toHaveBeenCalledWith("recurring-expenses/r1", {
+			description: "Water"
+		})
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+		expect(invalidate).not.toHaveBeenCalledWith({
+			queryKey: EXPENSES_QUERY_KEY
+		})
+	})
+
+	it("also refreshes the expenses when the starting count changes", async () => {
+		vi.spyOn(api, "patch").mockResolvedValue(bill)
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useUpdateRecurringExpense(), {
+			wrapper
+		})
+		await act(() =>
+			result.current.mutateAsync({ id: "r1", monthsAlreadyPaid: 0 })
+		)
+
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+		expect(invalidate).toHaveBeenCalledWith({ queryKey: EXPENSES_QUERY_KEY })
+	})
+
+	it("refreshes nothing when the request fails", async () => {
+		vi.spyOn(api, "patch").mockRejectedValue(new Error("boom"))
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useUpdateRecurringExpense(), {
+			wrapper
+		})
+		await act(() =>
+			result.current
+				.mutateAsync({ id: "r1", cancelledAt: "2026-12-01" })
+				.catch(() => undefined)
+		)
+
+		expect(invalidate).not.toHaveBeenCalled()
+	})
+})
+
+describe("useDeleteRecurringExpense", () => {
+	it("deletes the bill and refreshes the list", async () => {
+		const del = vi.spyOn(api, "delete").mockResolvedValue(undefined)
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useDeleteRecurringExpense(), {
+			wrapper
+		})
+		await act(() => result.current.mutateAsync("r1"))
+
+		expect(del).toHaveBeenCalledWith("recurring-expenses/r1")
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+	})
+
+	it("refreshes nothing when the request fails", async () => {
+		vi.spyOn(api, "delete").mockRejectedValue(new Error("boom"))
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useDeleteRecurringExpense(), {
+			wrapper
+		})
+		await act(() => result.current.mutateAsync("r1").catch(() => undefined))
+
+		expect(invalidate).not.toHaveBeenCalled()
 	})
 })
