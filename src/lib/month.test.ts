@@ -8,11 +8,13 @@ import {
 	groupPeriodsByYear,
 	maxMonth,
 	monthLabel,
+	monthName,
 	nextMonth,
 	parseMonth,
 	previousOpenedMonth,
 	prevMonth,
-	resolveMonth
+	resolveMonth,
+	shortMonthLabel
 } from "./month"
 
 const NOV_2026 = new Date("2026-11-02T12:00:00Z")
@@ -208,6 +210,17 @@ describe("monthLabel", () => {
 		expect(monthLabel({ year: 99, month: 1 })).toBe("January 99")
 		expect(monthLabel({ year: 1, month: 1 })).toBe("January 1")
 		expect(monthLabel({ year: 0, month: 1 })).toBe("January 0")
+	})
+})
+
+describe("monthName and shortMonthLabel", () => {
+	it("gives the month name alone", () => {
+		expect(monthName({ year: 2026, month: 12 })).toBe("December")
+	})
+
+	it("abbreviates the month and keeps the year", () => {
+		expect(shortMonthLabel({ year: 2026, month: 1 })).toBe("Jan 2026")
+		expect(shortMonthLabel({ year: 2027, month: 9 })).toBe("Sep 2027")
 	})
 })
 
