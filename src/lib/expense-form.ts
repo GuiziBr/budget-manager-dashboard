@@ -164,8 +164,8 @@ export function createExpenseFormSchema(
 		})
 }
 
-/** A whole number of at least 1 typed as digits, or `null`. */
-function parseWhole(input: string): number | null {
+/** A whole number (0 or more) typed as digits, or `null`. */
+export function parseWhole(input: string): number | null {
 	return /^\d+$/.test(input.trim()) ? Number(input.trim()) : null
 }
 
