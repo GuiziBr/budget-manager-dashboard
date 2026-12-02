@@ -81,6 +81,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 - **Backend:** **Q-1** (see RC-00): `buildCancelInput` and the option labels assume `cancelledAt` is the first day of the last month the bill appears in. Confirmed by RC-00: no change needed.
 
 #### RC-03 Recurring error messages (`lib/api-error-message.ts`)
+- **Status: done (2026-12-02).** Three contexts in `src/lib/api-error-message.ts` with tests; they are handled before the shared 409/422 branches so those never produce Month messages. A delete 404 returns `kind: "alreadyDeleted"` with an empty message, like the lookups.
 - **Goal:** map the backend's errors to the spec's messages with `describeApiError`, as ST-01 did for lookups.
 - **Includes:** three contexts, `saveRecurring`, `cancelRecurring` and `deleteRecurring`:
   - `saveRecurring`: 404 → "This recurring bill no longer exists."; anything else → "Couldn't save the recurring bill. Try again.";
