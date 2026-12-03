@@ -1,0 +1,119 @@
+"use client"
+
+import { useMemo } from "react"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { translations } from "@/constants/translations"
+import { useBanks } from "@/hooks/use-banks"
+import { useCategories } from "@/hooks/use-categories"
+import { usePaymentTypes } from "@/hooks/use-payment-types"
+import { useRecurringExpenses } from "@/hooks/use-recurring-expense"
+import { useStores } from "@/hooks/use-stores"
+import { getApiErrorMessage } from "@/lib/api-error-message"
+import { currentMonth, formatMonth } from "@/lib/month"
+import { type BillLookups, billRow, splitBills } from "@/lib/recurring-rows"
+import { ActiveSection, CancelledSection } from "./BillSection"
+
+const t = translations.recurring
+
+const names = (items: { id: string; name: string }[]) =>
+	new Map(items.map((item) => [item.id, item.name]))
+
+export function RecurringScreen() {
+	const bills = useRecurringExpenses()
+	const categories = useCategories()
+	const paymentTypes = usePaymentTypes()
+	const banks = useBanks()
+	const stores = useStores()
+	// Status and months running depend on the calendar month, so a new month recomputes the rows
+	const month = formatMonth(currentMonth())
+	const queries = [bills, categories, paymentTypes, banks, stores]
+
+	const sections = useMemo(() => {
+		if (!bills.data || !categories.data || !paymentTypes.data) return null
+		if (!banks.data || !stores.data) return null
+		const lookups: BillLookups = {
+			categories: names(categories.data),
+			paymentTypes: names(paymentTypes.data),
+			banks: names(banks.data),
+			stores: names(stores.data)
+		}
+		const now = new Date()
+		return splitBills(bills.data.map((bill) => billRow(bill, lookups, now)))
+	}, [
+		bills.data,
+		categories.data,
+		paymentTypes.data,
+		banks.data,
+		stores.data,
+		month
+	])
+
+	const isEmpty =
+		sections !== null &&
+		sections.active.length + sections.cancelled.length === 0
+	const failed = queries.find((q) => q.isError)
+	let body: React.ReactNode
+	if (failed) {
+		body = (
+			<div
+				role="alert"
+				className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5"
+			>
+				<div>
+					<p className="font-medium text-foreground">{t.loadError}</p>
+					<p className="text-muted-foreground text-sm">
+						{getApiErrorMessage(failed.error, { action: "mutate" })}
+					</p>
+				</div>
+				<Button
+					variant="outline"
+					onClick={() => {
+						for (const q of queries) if (q.isError) q.refetch()
+					}}
+				>
+					{t.retry}
+				</Button>
+			</div>
+		)
+	} else if (!sections) {
+		body = (
+			<div role="status" className="flex flex-col gap-3">
+				<span className="sr-only">{t.loading}</span>
+				<Skeleton className="h-12" />
+				<Skeleton className="h-12" />
+				<Skeleton className="h-12" />
+			</div>
+		)
+	} else if (isEmpty) {
+		body = (
+			<div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card px-4 py-12 text-center">
+				<p className="text-muted-foreground">{t.empty}</p>
+				{/* Wired up in RC-09 */}
+				<Button>{t.addBill}</Button>
+			</div>
+		)
+	} else {
+		body = (
+			<>
+				{sections.active.length > 0 && <ActiveSection rows={sections.active} />}
+				<CancelledSection rows={sections.cancelled} />
+			</>
+		)
+	}
+
+	return (
+		<main className="mx-auto flex max-w-[1120px] flex-col gap-4 px-4 pt-4 lg:h-full lg:px-5 lg:pt-6">
+			<header className="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<h1 className="font-bold text-2xl text-foreground tracking-tight">
+						{t.title}
+					</h1>
+				</div>
+				{/* Wired up in RC-09; the empty state has its own button */}
+				{!isEmpty && <Button>{t.addBill}</Button>}
+			</header>
+			{body}
+		</main>
+	)
+}

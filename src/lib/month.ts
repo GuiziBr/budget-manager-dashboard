@@ -12,6 +12,10 @@ const PERIOD_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/
 
 // Intl only names the month: Date.UTC maps years 0-99 to 1900-1999 and Intl
 // renders year 0 as "1", so the year comes from the parsed value instead
+const shortMonthFormatter = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	timeZone: "UTC"
+})
 const monthNameFormatter = new Intl.DateTimeFormat("en-US", {
 	month: "long",
 	timeZone: "UTC"
@@ -69,8 +73,19 @@ export function compareMonth(
 	return diff === 0 ? "current" : "future"
 }
 
-export function monthLabel({ year, month }: Month): string {
-	const name = monthNameFormatter.format(new Date(Date.UTC(2000, month - 1, 1)))
+export function monthName({ month }: Month): string {
+	return monthNameFormatter.format(new Date(Date.UTC(2000, month - 1, 1)))
+}
+
+export function monthLabel(value: Month): string {
+	return `${monthName(value)} ${value.year}`
+}
+
+/** "Jan 2026", for tables where the full name is too wide. */
+export function shortMonthLabel({ year, month }: Month): string {
+	const name = shortMonthFormatter.format(
+		new Date(Date.UTC(2000, month - 1, 1))
+	)
 	return `${name} ${year}`
 }
 

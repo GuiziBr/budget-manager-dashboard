@@ -3,6 +3,8 @@ export interface FormatCadOptions {
 	sign?: "none" | "plus"
 	// Drops the currency for lists where the totals next to them show it
 	compact?: boolean
+	// Shows "$" instead of "CAD " in front of the amount ("$39.99")
+	symbol?: boolean
 }
 
 const CURRENCY = "CAD"
@@ -14,13 +16,14 @@ const numberFormatter = new Intl.NumberFormat("en-US", {
 
 export function formatCad(
 	value: number,
-	{ sign = "none", compact = false }: FormatCadOptions = {}
+	{ sign = "none", compact = false, symbol = false }: FormatCadOptions = {}
 ): string {
 	const formatted = numberFormatter.format(Math.abs(value))
 	// Judge the sign on the rounded text so -0.004 reads "0.00", not "- 0.00"
 	const isZero = formatted === "0.00"
 	const prefix = value < 0 && !isZero ? "- " : sign === "plus" ? "+ " : ""
-	return `${prefix}${compact ? "" : `${CURRENCY} `}${formatted}`
+	const unit = symbol ? "$" : compact ? "" : `${CURRENCY} `
+	return `${prefix}${unit}${formatted}`
 }
 
 /** The largest amount the API accepts (docs/APIs/api-reference.md). */

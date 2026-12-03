@@ -1,0 +1,228 @@
+// @vitest-environment jsdom
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError, api } from "@/lib/api"
+import { createQueryWrapper } from "@/test/query-wrapper"
+import { RecurringScreen } from "./RecurringScreen"
+
+const NOW = new Date("2026-11-15T12:00:00Z")
+
+beforeEach(() => {
+	window.localStorage.clear()
+	vi.useFakeTimers({ toFake: ["Date"] })
+	vi.setSystemTime(NOW)
+})
+afterEach(() => {
+	vi.useRealTimers()
+	vi.restoreAllMocks()
+})
+
+const lookup = (id: string, name: string) => ({ id, name })
+const bill = (over: Record<string, unknown>) => ({
+	id: "b",
+	categoryId: "c1",
+	paymentTypeId: "p1",
+	bankId: null,
+	storeId: null,
+	description: "Bill",
+	amount: 10,
+	startedAt: "2026-01-01",
+	cancelledAt: null,
+	monthsAlreadyPaid: 0,
+	...over
+})
+
+const lists: Record<string, unknown[]> = {
+	categories: [lookup("c1", "Housing")],
+	"payment-types": [lookup("p1", "Credit card")],
+	banks: [lookup("k1", "Nubank")],
+	stores: [lookup("s1", "Landlord")]
+}
+
+function mockApi(bills: unknown[] | Error) {
+	vi.spyOn(api, "get").mockImplementation(((endpoint: string) => {
+		if (endpoint === "recurring-expenses")
+			return bills instanceof Error
+				? Promise.reject(bills)
+				: Promise.resolve(bills)
+		return Promise.resolve(lists[endpoint] ?? [])
+	}) as never)
+}
+
+const setup = () => {
+	const { wrapper } = createQueryWrapper()
+	render(<RecurringScreen />, { wrapper })
+}
+
+describe("RecurringScreen", () => {
+	it("shows a loading status first", () => {
+		mockApi([])
+		setup()
+		expect(screen.getByRole("status")).toBeInTheDocument()
+	})
+
+	it("shows the empty state", async () => {
+		mockApi([])
+		setup()
+		expect(
+			await screen.findByText(/No recurring bills yet/)
+		).toBeInTheDocument()
+		expect(
+			screen.getAllByRole("button", { name: "Add recurring bill" })
+		).toHaveLength(1)
+	})
+
+	it("shows an error with a retry", async () => {
+		mockApi(new ApiError("boom", 500))
+		setup()
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Couldn't load the recurring bills"
+		)
+		expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
+	})
+
+	it("lists active bills with months running, details and the ending badge", async () => {
+		mockApi([
+			bill({ id: "1", description: "Rent", bankId: "k1", amount: 1500 }),
+			bill({ id: "2", description: "Netflix", cancelledAt: "2026-12-01" })
+		])
+		setup()
+		const list = await screen.findByRole("list", { name: "Active" })
+		const [netflix, rent] = within(list).getAllByRole("listitem")
+		expect(rent).toHaveTextContent("Rent")
+		expect(rent).toHaveTextContent("Housing · Credit card · Nubank")
+		expect(rent).toHaveTextContent("Month 11 · since Jan 2026")
+		expect(rent).toHaveTextContent("$1,500.00")
+		expect(netflix).toHaveTextContent("Ends December")
+	})
+
+	it("shows (deleted) for a lookup that is gone", async () => {
+		mockApi([bill({ description: "Gym", categoryId: "gone" })])
+		setup()
+		const list = await screen.findByRole("list", { name: "Active" })
+		expect(list).toHaveTextContent("(deleted) · Credit card")
+	})
+
+	it("keeps cancelled bills in a collapsed section with the count stopped", async () => {
+		mockApi([
+			bill({ id: "1", description: "Rent" }),
+			bill({ id: "2", description: "Old gym", cancelledAt: "2026-09-01" })
+		])
+		setup()
+		await screen.findByRole("list", { name: "Active" })
+		const toggle = screen.getByRole("button", { name: /Cancelled/ })
+		expect(toggle).toHaveAttribute("aria-expanded", "false")
+		await userEvent.click(toggle)
+		expect(toggle).toHaveAttribute("aria-expanded", "true")
+		const item = within(
+			await screen.findByRole("list", { name: "Cancelled" })
+		).getByRole("listitem")
+		expect(item).toHaveTextContent("Cancelled Sep 2026")
+		expect(item).toHaveTextContent("Month 9 · since Jan 2026")
+	})
+
+	it("collapses the active section and remembers it", async () => {
+		mockApi([bill({ description: "Rent" })])
+		setup()
+		await screen.findByRole("list", { name: "Active" })
+		const toggle = screen.getByRole("button", { name: /Active/ })
+		expect(toggle).toHaveAttribute("aria-expanded", "true")
+		await userEvent.click(toggle)
+		expect(toggle).toHaveAttribute("aria-expanded", "false")
+		expect(window.localStorage.getItem("recurring.active.collapsed")).toBe(
+			"true"
+		)
+		expect(toggle).toHaveTextContent("1 bill")
+		await userEvent.click(toggle)
+		expect(toggle).not.toHaveTextContent("1 bill")
+	})
+
+	it("counts the bills of a collapsed section, and only then", async () => {
+		mockApi([
+			bill({ id: "1", description: "Rent" }),
+			bill({ id: "2", description: "A" }),
+			bill({ id: "3", description: "Old", cancelledAt: "2026-09-01" })
+		])
+		setup()
+		const active = await screen.findByRole("button", { name: /Active/ })
+		const cancelled = screen.getByRole("button", { name: /Cancelled/ })
+		expect(active).not.toHaveTextContent("bills")
+		expect(cancelled).toHaveTextContent("1 bill")
+		await userEvent.click(active)
+		expect(active).toHaveTextContent("2 bills")
+	})
+
+	it("recomputes the rows when the calendar month changes", async () => {
+		mockApi([bill({ description: "Netflix", cancelledAt: "2026-11-01" })])
+		const { wrapper } = createQueryWrapper()
+		const { rerender } = render(<RecurringScreen />, { wrapper })
+		const active = await screen.findByRole("list", { name: "Active" })
+		expect(active).toHaveTextContent("Ends November")
+
+		vi.setSystemTime(new Date("2026-12-02T12:00:00Z"))
+		rerender(<RecurringScreen />)
+
+		expect(screen.queryByRole("list", { name: "Active" })).toBeNull()
+		expect(
+			screen.getByRole("button", { name: /Cancelled/ })
+		).toBeInTheDocument()
+	})
+
+	it("lets a long unbroken description wrap inside its column", async () => {
+		const long = "A".repeat(80)
+		mockApi([bill({ description: long })])
+		setup()
+		expect(await screen.findByText(long)).toHaveClass("break-words")
+	})
+
+	it("hides the cancelled section when there are none", async () => {
+		mockApi([bill({ description: "Rent" })])
+		setup()
+		await screen.findByRole("list", { name: "Active" })
+		expect(screen.queryByRole("button", { name: /Cancelled/ })).toBeNull()
+	})
+
+	it("offers the row menu entries per status", async () => {
+		mockApi([
+			bill({ id: "1", description: "Rent" }),
+			bill({ id: "2", description: "Netflix", cancelledAt: "2026-12-01" })
+		])
+		setup()
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Actions for Rent" })
+		)
+		expect(
+			screen.getByRole("menuitem", { name: "Cancel bill" })
+		).toBeInTheDocument()
+		await userEvent.keyboard("{Escape}")
+		await userEvent.click(
+			screen.getByRole("button", { name: "Actions for Netflix" })
+		)
+		expect(
+			screen.getByRole("menuitem", { name: "Change end month" })
+		).toBeInTheDocument()
+	})
+
+	it("omits Cancel for a cancelled bill", async () => {
+		window.localStorage.setItem("recurring.cancelled.collapsed", "false")
+		mockApi([bill({ description: "Old", cancelledAt: "2026-09-01" })])
+		setup()
+		// With no active bills the cancelled section is the only one
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Actions for Old" })
+		)
+		expect(
+			screen.queryByRole("menuitem", { name: /Cancel bill|Change end/ })
+		).toBeNull()
+		expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument()
+	})
+
+	it("shows an upcoming bill's start month", async () => {
+		mockApi([bill({ description: "Future", startedAt: "2027-02-01" })])
+		setup()
+		expect(await screen.findByRole("listitem")).toHaveTextContent(
+			"Starts Feb 2027"
+		)
+	})
+})

@@ -7,7 +7,7 @@ const pathname = vi.hoisted(() => ({ current: "/recurring" }))
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
 
 beforeEach(() => {
-	pathname.current = "/recurring"
+	pathname.current = "/management"
 })
 
 describe("TopBar", () => {
@@ -15,8 +15,15 @@ describe("TopBar", () => {
 		render(<TopBar />)
 
 		expect(
-			screen.getByRole("heading", { level: 1, name: "Recurring" })
+			screen.getByRole("heading", { level: 1, name: "Management" })
 		).toBeVisible()
+	})
+
+	it("shows no title on the Recurring screen, which has its own heading", () => {
+		pathname.current = "/recurring"
+		render(<TopBar />)
+
+		expect(screen.queryByRole("heading")).not.toBeInTheDocument()
 	})
 
 	it("shows no title on the Month screen", () => {
