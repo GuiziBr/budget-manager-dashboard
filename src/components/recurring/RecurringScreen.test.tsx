@@ -153,6 +153,29 @@ describe("RecurringScreen", () => {
 		expect(active).toHaveTextContent("2 bills")
 	})
 
+	it("recomputes the rows when the calendar month changes", async () => {
+		mockApi([bill({ description: "Netflix", cancelledAt: "2026-11-01" })])
+		const { wrapper } = createQueryWrapper()
+		const { rerender } = render(<RecurringScreen />, { wrapper })
+		const active = await screen.findByRole("list", { name: "Active" })
+		expect(active).toHaveTextContent("Ends November")
+
+		vi.setSystemTime(new Date("2026-12-02T12:00:00Z"))
+		rerender(<RecurringScreen />)
+
+		expect(screen.queryByRole("list", { name: "Active" })).toBeNull()
+		expect(
+			screen.getByRole("button", { name: /Cancelled/ })
+		).toBeInTheDocument()
+	})
+
+	it("lets a long unbroken description wrap inside its column", async () => {
+		const long = "A".repeat(80)
+		mockApi([bill({ description: long })])
+		setup()
+		expect(await screen.findByText(long)).toHaveClass("break-words")
+	})
+
 	it("hides the cancelled section when there are none", async () => {
 		mockApi([bill({ description: "Rent" })])
 		setup()

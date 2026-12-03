@@ -10,6 +10,7 @@ import { usePaymentTypes } from "@/hooks/use-payment-types"
 import { useRecurringExpenses } from "@/hooks/use-recurring-expense"
 import { useStores } from "@/hooks/use-stores"
 import { getApiErrorMessage } from "@/lib/api-error-message"
+import { currentMonth, formatMonth } from "@/lib/month"
 import { type BillLookups, billRow, splitBills } from "@/lib/recurring-rows"
 import { ActiveSection, CancelledSection } from "./BillSection"
 
@@ -24,6 +25,8 @@ export function RecurringScreen() {
 	const paymentTypes = usePaymentTypes()
 	const banks = useBanks()
 	const stores = useStores()
+	// Status and months running depend on the calendar month, so a new month recomputes the rows
+	const month = formatMonth(currentMonth())
 	const queries = [bills, categories, paymentTypes, banks, stores]
 
 	const sections = useMemo(() => {
@@ -37,7 +40,14 @@ export function RecurringScreen() {
 		}
 		const now = new Date()
 		return splitBills(bills.data.map((bill) => billRow(bill, lookups, now)))
-	}, [bills.data, categories.data, paymentTypes.data, banks.data, stores.data])
+	}, [
+		bills.data,
+		categories.data,
+		paymentTypes.data,
+		banks.data,
+		stores.data,
+		month
+	])
 
 	const isEmpty =
 		sections !== null &&

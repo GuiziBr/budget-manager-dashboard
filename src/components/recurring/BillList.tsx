@@ -68,7 +68,7 @@ export function BillList({ rows, label, ...actions }: BillListProps) {
 							<p className="m-0 flex flex-wrap items-center gap-2">
 								<span
 									className={cn(
-										"font-semibold text-foreground",
+										"break-words font-semibold text-foreground",
 										cancelled && "text-muted-foreground"
 									)}
 								>
