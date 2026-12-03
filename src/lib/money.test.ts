@@ -43,6 +43,14 @@ describe("formatCad", () => {
 		expect(formatCad(-0.004, { sign: "plus" })).toBe("+ CAD 0.00")
 	})
 
+	describe("symbol form", () => {
+		it("shows a dollar sign instead of the currency code", () => {
+			expect(formatCad(39.99, { symbol: true })).toBe("$39.99")
+			expect(formatCad(1450, { symbol: true })).toBe("$1,450.00")
+			expect(formatCad(-120, { symbol: true })).toBe("- $120.00")
+		})
+	})
+
 	describe("compact form", () => {
 		it("drops the currency", () => {
 			expect(formatCad(1450, { compact: true })).toBe("1,450.00")
