@@ -112,7 +112,10 @@ function BillForm({
 	onClose: () => void
 	onSavingChange: (saving: boolean) => void
 }) {
-	const { bill } = row
+	// The bill the form was filled from. A refresh while the panel is open changes `row`
+	// but not what is typed, so edits are diffed against this, never the refreshed bill:
+	// an untouched field must not be sent just because its server value moved
+	const [bill] = useState(row.bill)
 	const queryClient = useQueryClient()
 	const update = useUpdateRecurringExpense()
 	const {

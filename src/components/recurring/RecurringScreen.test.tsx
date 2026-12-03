@@ -246,6 +246,39 @@ describe("RecurringScreen", () => {
 			).toHaveFocus()
 		})
 
+		it("ignores a late 404 from a closed session once another bill is open", async () => {
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Gym" })
+			])
+			let rejectPatch: (error: Error) => void = () => undefined
+			vi.spyOn(api, "patch").mockReturnValue(
+				new Promise((_, reject) => {
+					rejectPatch = reject
+				}) as never
+			)
+			const { wrapper, queryClient } = createQueryWrapper()
+			render(<RecurringScreen />, { wrapper })
+			await openEdit("Rent")
+			await userEvent.type(
+				await screen.findByRole("textbox", { name: /Description/ }),
+				"2"
+			)
+			await userEvent.click(screen.getByRole("button", { name: "Save" }))
+			// Rent leaves the list while its save is pending, which closes its panel
+			mockApi([bill({ id: "2", description: "Gym" })])
+			await queryClient.invalidateQueries({ queryKey: ["recurring-expenses"] })
+			await waitFor(() => expect(screen.queryByText("Edit Rent")).toBeNull())
+
+			await openEdit("Gym")
+			expect(await screen.findByText("Edit Gym")).toBeInTheDocument()
+			rejectPatch(new ApiError("gone", 404))
+			await waitFor(() => expect(api.patch).toHaveBeenCalled())
+			await new Promise((resolve) => setTimeout(resolve, 50))
+
+			expect(screen.getByText("Edit Gym")).toBeInTheDocument()
+		})
+
 		it("closes when its bill leaves the list", async () => {
 			mockApi([bill({ id: "1", description: "Rent" })])
 			const { wrapper, queryClient } = createQueryWrapper()

@@ -64,6 +64,9 @@ export function RecurringScreen() {
 				(row) => row.bill.id === editingId
 			)) ||
 		null
+	// A late answer from a closed session must not close the panel of the one open now
+	const closeEditing = () =>
+		setEditingId((current) => (current === editingId ? null : current))
 	const actions = {
 		onEdit: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
@@ -140,7 +143,7 @@ export function RecurringScreen() {
 			{body}
 			<BillFormPanel
 				open={editing !== null}
-				onClose={() => setEditingId(null)}
+				onClose={closeEditing}
 				row={editing}
 				returnFocusRef={openerRef}
 			/>

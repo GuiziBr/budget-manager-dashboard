@@ -149,6 +149,30 @@ describe("BillFormPanel", () => {
 		expect(screen.getByRole("button", { name: "Save" })).toBeEnabled()
 	})
 
+	it("diffs against what filled the form when the bill refreshes underneath", async () => {
+		const patch = vi.spyOn(api, "patch").mockResolvedValue({})
+		const { wrapper } = createQueryWrapper()
+		const { rerender } = render(
+			<BillFormPanel open onClose={vi.fn()} row={hydro} />,
+			{ wrapper }
+		)
+		// Someone else raised the amount to 120 while the panel was open
+		rerender(
+			<BillFormPanel
+				open
+				onClose={vi.fn()}
+				row={{ ...hydro, amount: 120, bill: { ...hydro.bill, amount: 120 } }}
+			/>
+		)
+		await userEvent.type(description(), "2")
+		await save()
+		await waitFor(() =>
+			expect(patch).toHaveBeenCalledWith("recurring-expenses/b1", {
+				description: "Hydro2"
+			})
+		)
+	})
+
 	it("closes from Cancel", async () => {
 		const { onClose } = setup()
 		await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
