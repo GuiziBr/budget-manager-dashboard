@@ -494,7 +494,6 @@ export const translations = {
 	},
 	recurring: {
 		title: "Recurring",
-		activeCount: "{n} active",
 		addBill: "Add recurring bill",
 		loading: "Loading recurring bills",
 		loadError: "Couldn't load the recurring bills",
@@ -504,16 +503,9 @@ export const translations = {
 			active: "Active",
 			cancelled: "Cancelled"
 		},
-		columns: {
-			description: "Description",
-			amount: "Amount",
-			category: "Category",
-			paymentType: "Payment type",
-			store: "Store",
-			starts: "Starts",
-			monthsRunning: "Months running"
-		},
-		monthN: "Month {n}",
+		billCount: { one: "{n} bill", other: "{n} bills" },
+		monthsSince: "Month {n} · since {month}",
+		cancelledBadge: "Cancelled {month}",
 		endsBadge: "Ends {month}",
 		startsOn: "Starts {month}",
 		deleted: "(deleted)",

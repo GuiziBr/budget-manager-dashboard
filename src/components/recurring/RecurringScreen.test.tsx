@@ -6,17 +6,10 @@ import { ApiError, api } from "@/lib/api"
 import { createQueryWrapper } from "@/test/query-wrapper"
 import { RecurringScreen } from "./RecurringScreen"
 
-const phone = vi.hoisted(() => ({ value: false }))
-vi.mock("@/hooks/use-media-query", () => ({
-	PHONE_QUERY: "phone",
-	useMediaQuery: () => phone.value
-}))
-
 const NOW = new Date("2026-11-15T12:00:00Z")
 
 beforeEach(() => {
 	window.localStorage.clear()
-	phone.value = false
 	vi.useFakeTimers({ toFake: ["Date"] })
 	vi.setSystemTime(NOW)
 })
@@ -89,37 +82,26 @@ describe("RecurringScreen", () => {
 		expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
 	})
 
-	it("lists active bills with months running, names and the ending badge", async () => {
+	it("lists active bills with months running, details and the ending badge", async () => {
 		mockApi([
-			bill({
-				id: "1",
-				description: "Rent",
-				bankId: "k1",
-				storeId: "s1",
-				amount: 1500
-			}),
+			bill({ id: "1", description: "Rent", bankId: "k1", amount: 1500 }),
 			bill({ id: "2", description: "Netflix", cancelledAt: "2026-12-01" })
 		])
 		setup()
-		const table = await screen.findByRole("table", { name: "Active" })
-		const rent = within(table).getByRole("row", { name: /Rent/ })
-		expect(rent).toHaveTextContent("Month 11")
-		expect(rent).toHaveTextContent("Credit card")
-		expect(rent).toHaveTextContent("Nubank")
-		expect(rent).toHaveTextContent("Landlord")
-		expect(rent).toHaveTextContent("Jan 2026")
-		expect(
-			within(table).getByRole("row", { name: /Netflix/ })
-		).toHaveTextContent("Ends December")
-		expect(screen.getByText("2 active", { exact: false })).toBeInTheDocument()
+		const list = await screen.findByRole("list", { name: "Active" })
+		const [netflix, rent] = within(list).getAllByRole("listitem")
+		expect(rent).toHaveTextContent("Rent")
+		expect(rent).toHaveTextContent("Housing · Credit card · Nubank")
+		expect(rent).toHaveTextContent("Month 11 · since Jan 2026")
+		expect(rent).toHaveTextContent("$1,500.00")
+		expect(netflix).toHaveTextContent("Ends December")
 	})
 
-	it("shows (deleted) for a lookup that is gone and a dash for none", async () => {
+	it("shows (deleted) for a lookup that is gone", async () => {
 		mockApi([bill({ description: "Gym", categoryId: "gone" })])
 		setup()
-		const row = await screen.findByRole("row", { name: /Gym/ })
-		expect(row).toHaveTextContent("(deleted)")
-		expect(row).toHaveTextContent("—")
+		const list = await screen.findByRole("list", { name: "Active" })
+		expect(list).toHaveTextContent("(deleted) · Credit card")
 	})
 
 	it("keeps cancelled bills in a collapsed section with the count stopped", async () => {
@@ -128,21 +110,53 @@ describe("RecurringScreen", () => {
 			bill({ id: "2", description: "Old gym", cancelledAt: "2026-09-01" })
 		])
 		setup()
-		await screen.findByRole("table", { name: "Active" })
+		await screen.findByRole("list", { name: "Active" })
 		const toggle = screen.getByRole("button", { name: /Cancelled/ })
 		expect(toggle).toHaveAttribute("aria-expanded", "false")
 		await userEvent.click(toggle)
 		expect(toggle).toHaveAttribute("aria-expanded", "true")
-		const table = await screen.findByRole("table", { name: "Cancelled" })
-		expect(
-			within(table).getByRole("row", { name: /Old gym/ })
-		).toHaveTextContent("Month 9")
+		const item = within(
+			await screen.findByRole("list", { name: "Cancelled" })
+		).getByRole("listitem")
+		expect(item).toHaveTextContent("Cancelled Sep 2026")
+		expect(item).toHaveTextContent("Month 9 · since Jan 2026")
+	})
+
+	it("collapses the active section and remembers it", async () => {
+		mockApi([bill({ description: "Rent" })])
+		setup()
+		await screen.findByRole("list", { name: "Active" })
+		const toggle = screen.getByRole("button", { name: /Active/ })
+		expect(toggle).toHaveAttribute("aria-expanded", "true")
+		await userEvent.click(toggle)
+		expect(toggle).toHaveAttribute("aria-expanded", "false")
+		expect(window.localStorage.getItem("recurring.active.collapsed")).toBe(
+			"true"
+		)
+		expect(toggle).toHaveTextContent("1 bill")
+		await userEvent.click(toggle)
+		expect(toggle).not.toHaveTextContent("1 bill")
+	})
+
+	it("counts the bills of a collapsed section, and only then", async () => {
+		mockApi([
+			bill({ id: "1", description: "Rent" }),
+			bill({ id: "2", description: "A" }),
+			bill({ id: "3", description: "Old", cancelledAt: "2026-09-01" })
+		])
+		setup()
+		const active = await screen.findByRole("button", { name: /Active/ })
+		const cancelled = screen.getByRole("button", { name: /Cancelled/ })
+		expect(active).not.toHaveTextContent("bills")
+		expect(cancelled).toHaveTextContent("1 bill")
+		await userEvent.click(active)
+		expect(active).toHaveTextContent("2 bills")
 	})
 
 	it("hides the cancelled section when there are none", async () => {
 		mockApi([bill({ description: "Rent" })])
 		setup()
-		await screen.findByRole("table", { name: "Active" })
+		await screen.findByRole("list", { name: "Active" })
 		expect(screen.queryByRole("button", { name: /Cancelled/ })).toBeNull()
 	})
 
@@ -181,20 +195,11 @@ describe("RecurringScreen", () => {
 		expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument()
 	})
 
-	it("renders cards on the phone", async () => {
-		phone.value = true
-		mockApi([bill({ description: "Rent", bankId: "k1" })])
-		setup()
-		const list = await screen.findByRole("list", { name: "Active" })
-		expect(list).toHaveTextContent("Housing · Credit card · Nubank")
-		expect(list).toHaveTextContent("Month 11 · Jan 2026")
-	})
-
 	it("shows an upcoming bill's start month", async () => {
 		mockApi([bill({ description: "Future", startedAt: "2027-02-01" })])
 		setup()
-		expect(
-			await screen.findByRole("row", { name: /Future/ })
-		).toHaveTextContent("Starts Feb 2027")
+		expect(await screen.findByRole("listitem")).toHaveTextContent(
+			"Starts Feb 2027"
+		)
 	})
 })
