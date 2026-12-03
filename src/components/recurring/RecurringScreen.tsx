@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { translations } from "@/constants/translations"
@@ -11,7 +11,13 @@ import { useRecurringExpenses } from "@/hooks/use-recurring-expense"
 import { useStores } from "@/hooks/use-stores"
 import { getApiErrorMessage } from "@/lib/api-error-message"
 import { currentMonth, formatMonth } from "@/lib/month"
-import { type BillLookups, billRow, splitBills } from "@/lib/recurring-rows"
+import {
+	type BillLookups,
+	type BillRow,
+	billRow,
+	splitBills
+} from "@/lib/recurring-rows"
+import { BillFormPanel } from "./BillFormPanel"
 import { ActiveSection, CancelledSection } from "./BillSection"
 
 const t = translations.recurring
@@ -48,6 +54,22 @@ export function RecurringScreen() {
 		stores.data,
 		month
 	])
+
+	const [editingId, setEditingId] = useState<string | null>(null)
+	const openerRef = useRef<HTMLElement | null>(null)
+	// Looked up by id so the panel follows refreshes, and closes if the bill leaves the list
+	const editing =
+		(editingId &&
+			[...(sections?.active ?? []), ...(sections?.cancelled ?? [])].find(
+				(row) => row.bill.id === editingId
+			)) ||
+		null
+	const actions = {
+		onEdit: (row: BillRow, opener: HTMLElement | null) => {
+			openerRef.current = opener
+			setEditingId(row.bill.id)
+		}
+	}
 
 	const isEmpty =
 		sections !== null &&
@@ -96,8 +118,10 @@ export function RecurringScreen() {
 	} else {
 		body = (
 			<>
-				{sections.active.length > 0 && <ActiveSection rows={sections.active} />}
-				<CancelledSection rows={sections.cancelled} />
+				{sections.active.length > 0 && (
+					<ActiveSection rows={sections.active} {...actions} />
+				)}
+				<CancelledSection rows={sections.cancelled} {...actions} />
 			</>
 		)
 	}
@@ -114,6 +138,12 @@ export function RecurringScreen() {
 				{!isEmpty && <Button>{t.addBill}</Button>}
 			</header>
 			{body}
+			<BillFormPanel
+				open={editing !== null}
+				onClose={() => setEditingId(null)}
+				row={editing}
+				returnFocusRef={openerRef}
+			/>
 		</main>
 	)
 }

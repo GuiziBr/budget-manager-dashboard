@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError, api } from "@/lib/api"
@@ -224,5 +224,37 @@ describe("RecurringScreen", () => {
 		expect(await screen.findByRole("listitem")).toHaveTextContent(
 			"Starts Feb 2027"
 		)
+	})
+
+	describe("edit panel", () => {
+		const openEdit = async (name: string) => {
+			await userEvent.click(
+				await screen.findByRole("button", { name: `Actions for ${name}` })
+			)
+			await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }))
+		}
+
+		it("opens from the row menu and hands the focus back on close", async () => {
+			mockApi([bill({ id: "1", description: "Rent" })])
+			setup()
+			await openEdit("Rent")
+			expect(await screen.findByText("Edit Rent")).toBeInTheDocument()
+			await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+			await waitFor(() => expect(screen.queryByText("Edit Rent")).toBeNull())
+			expect(
+				screen.getByRole("button", { name: "Actions for Rent" })
+			).toHaveFocus()
+		})
+
+		it("closes when its bill leaves the list", async () => {
+			mockApi([bill({ id: "1", description: "Rent" })])
+			const { wrapper, queryClient } = createQueryWrapper()
+			render(<RecurringScreen />, { wrapper })
+			await openEdit("Rent")
+			await screen.findByText("Edit Rent")
+			mockApi([bill({ id: "2", description: "Netflix" })])
+			await queryClient.invalidateQueries({ queryKey: ["recurring-expenses"] })
+			await waitFor(() => expect(screen.queryByText("Edit Rent")).toBeNull())
+		})
 	})
 })
