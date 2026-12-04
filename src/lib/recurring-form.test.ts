@@ -7,6 +7,7 @@ import {
 	buildUpdateBillInput,
 	cancelMonthOptions,
 	currentLastMonth,
+	openMonthsAfter,
 	parseMonthsAlreadyPaid
 } from "./recurring-form"
 
@@ -205,5 +206,24 @@ describe("buildCancelInput and currentLastMonth", () => {
 			month: 12
 		})
 		expect(currentLastMonth(bill)).toBeNull()
+	})
+})
+
+describe("openMonthsAfter", () => {
+	const period = (year: number, month: number) =>
+		({ id: `${year}-${month}`, year, month }) as never
+
+	it("lists the opened months after the given one, oldest first", () => {
+		const periods = [period(2027, 1), period(2026, 10), period(2026, 12)]
+		expect(openMonthsAfter(periods, { year: 2026, month: 11 })).toEqual([
+			{ year: 2026, month: 12 },
+			{ year: 2027, month: 1 }
+		])
+	})
+
+	it("leaves out the month itself and earlier ones", () => {
+		const periods = [period(2026, 10), period(2026, 11)]
+		expect(openMonthsAfter(periods, { year: 2026, month: 11 })).toEqual([])
+		expect(openMonthsAfter([], { year: 2026, month: 11 })).toEqual([])
 	})
 })
