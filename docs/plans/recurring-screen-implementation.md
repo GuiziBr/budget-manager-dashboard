@@ -118,6 +118,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 ### Phase 3 — Actions
 
 #### RC-06 Edit panel (R-04, R-05)
+- **Status: done (2026-12-03).** `BillFormPanel` in `src/components/recurring/`, opened from the row menu through `RecurringScreen`. Checked in Chrome against the real API (a throwaway bill, removed afterwards): only the changed fields are sent, saving unchanged sends nothing, a starting count of 10 moved Month 1 to Month 11 while the open month's row kept its amount, a 404 shows the "no longer exists" toast and closes the panel, and the list also rendered real data for the first time (RC-05). Light and dark, desktop and 390px, no sideways scroll.
 - **Goal:** change a bill's description, amount and starting count.
 - **Includes:**
   - `BillFormPanel` on `DetailsSheet`, opened from the row menu, titled "Edit {description}", prefilled with `billToFormValues`; fields Description\*, Amount\* and Months already paid with their hints; the note "Changes apply to months you open from now on…"; the read-only category, payment type, bank, store and start month above the fields with the "cancel and add a new one" line;

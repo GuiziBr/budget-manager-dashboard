@@ -518,6 +518,26 @@ export const translations = {
 			delete: "Delete"
 		},
 		form: {
+			editTitle: "Edit {description}",
+			editDescription:
+				"Change the description, amount or starting count of {description}.",
+			note: "Changes apply to months you open from now on. Months that are already open keep their rows.",
+			description: "Description",
+			amount: "Amount",
+			monthsAlreadyPaid: "Months already paid",
+			monthsAlreadyPaidHint:
+				"Months you paid before adding this bill here. It sets where the count starts.",
+			readOnly: {
+				category: "Category",
+				paymentType: "Payment type",
+				bank: "Bank",
+				store: "Store",
+				starts: "Starts",
+				hint: "To change them, cancel this bill, delete its rows in months that are already open, and add a new one."
+			},
+			save: "Save",
+			cancel: "Cancel",
+			saved: "{description} saved",
 			validation: {
 				monthsAlreadyPaid: "Enter a whole number, 0 or more."
 			}
