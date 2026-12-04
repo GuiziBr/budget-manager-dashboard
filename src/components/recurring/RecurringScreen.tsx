@@ -19,6 +19,7 @@ import {
 } from "@/lib/recurring-rows"
 import { BillFormPanel } from "./BillFormPanel"
 import { ActiveSection, CancelledSection } from "./BillSection"
+import { CancelBillDialog } from "./CancelBillDialog"
 
 const t = translations.recurring
 
@@ -56,21 +57,29 @@ export function RecurringScreen() {
 	])
 
 	const [editingId, setEditingId] = useState<string | null>(null)
+	const [cancellingId, setCancellingId] = useState<string | null>(null)
 	const openerRef = useRef<HTMLElement | null>(null)
-	// Looked up by id so the panel follows refreshes, and closes if the bill leaves the list
-	const editing =
-		(editingId &&
-			[...(sections?.active ?? []), ...(sections?.cancelled ?? [])].find(
-				(row) => row.bill.id === editingId
-			)) ||
-		null
-	// A late answer from a closed session must not close the panel of the one open now
+	const allRows = [...(sections?.active ?? []), ...(sections?.cancelled ?? [])]
+	// Looked up by id so each overlay follows refreshes, and closes if its bill leaves the list
+	const findRow = (id: string | null) =>
+		(id && allRows.find((row) => row.bill.id === id)) || null
+	const editing = findRow(editingId)
+	// A cancelled bill has nothing to cancel, so the dialog closes if a refresh moves it there
+	const cancelling = findRow(cancellingId)
+	const cancelOpen = cancelling !== null && cancelling.status !== "cancelled"
+	// A late answer from a closed session must not close the overlay of the one open now
 	const closeEditing = () =>
 		setEditingId((current) => (current === editingId ? null : current))
+	const closeCancelling = () =>
+		setCancellingId((current) => (current === cancellingId ? null : current))
 	const actions = {
 		onEdit: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
 			setEditingId(row.bill.id)
+		},
+		onCancel: (row: BillRow, opener: HTMLElement | null) => {
+			openerRef.current = opener
+			setCancellingId(row.bill.id)
 		}
 	}
 
@@ -145,6 +154,12 @@ export function RecurringScreen() {
 				open={editing !== null}
 				onClose={closeEditing}
 				row={editing}
+				returnFocusRef={openerRef}
+			/>
+			<CancelBillDialog
+				open={cancelOpen}
+				onClose={closeCancelling}
+				row={cancelling}
 				returnFocusRef={openerRef}
 			/>
 		</main>
