@@ -41,9 +41,27 @@ const netflix = billRow(
 	NOW
 )
 
-function setup(
-	extra: Partial<Parameters<typeof ReactivateBillDialog>[0]> = {}
-) {
+// Closes for real, which the mocked onClose of `setup` can't, so the focus hand-back runs
+function Harness({
+	opener,
+	fallback
+}: {
+	opener: HTMLElement
+	fallback: HTMLElement
+}) {
+	const [open, setOpen] = useState(true)
+	return (
+		<ReactivateBillDialog
+			open={open}
+			onClose={() => setOpen(false)}
+			row={netflix}
+			returnFocusRef={{ current: opener }}
+			fallbackFocusRef={{ current: fallback }}
+		/>
+	)
+}
+
+function setup() {
 	const patch = vi.spyOn(api, "patch").mockResolvedValue({})
 	const onClose = vi.fn()
 	const { wrapper, queryClient } = createQueryWrapper()
@@ -137,19 +155,7 @@ describe("ReactivateBillDialog", () => {
 		fallback.tabIndex = -1
 		document.body.append(fallback)
 		const { wrapper } = createQueryWrapper()
-		function Harness() {
-			const [open, setOpen] = useState(true)
-			return (
-				<ReactivateBillDialog
-					open={open}
-					onClose={() => setOpen(false)}
-					row={netflix}
-					returnFocusRef={{ current: opener }}
-					fallbackFocusRef={{ current: fallback }}
-				/>
-			)
-		}
-		render(<Harness />, { wrapper })
+		render(<Harness opener={opener} fallback={fallback} />, { wrapper })
 		await userEvent.click(screen.getByRole("button", { name: "Keep as is" }))
 		await waitFor(() => expect(fallback).toHaveFocus())
 		fallback.remove()
