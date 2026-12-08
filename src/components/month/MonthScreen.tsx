@@ -422,7 +422,8 @@ export function MonthScreen() {
 		setFormOpen(true)
 	}
 	// The Recurring screen's Add button: act on the request once the month is known, then
-	// drop it from the address. A month that can't take bills (not opened, past) just loses it
+	// drop it from the address. A month that can't take bills (not opened, past) just loses it.
+	// A failed periods request keeps the request pending, so a Retry that succeeds still opens it
 	const addParam = useMonthAddParam()
 	const addTarget = addParam.target
 	const clearAddParam = addParam.clear
@@ -433,7 +434,7 @@ export function MonthScreen() {
 			addHandled.current = false
 			return
 		}
-		if (addHandled.current || state === "loading") return
+		if (addHandled.current || state === "loading" || state === "error") return
 		addHandled.current = true
 		if (canEdit && period) openForm(null, undefined, "recurring")
 		clearAddParam()

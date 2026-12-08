@@ -603,6 +603,38 @@ describe("MonthScreen add=recurring", () => {
 		expect(screen.queryByRole("dialog", { name: "Add expense" })).toBeNull()
 	})
 
+	it("keeps the parameter through an error, opening the form once a retry succeeds", async () => {
+		nav.search = "add=recurring"
+		const get = vi
+			.spyOn(api, "get")
+			.mockRejectedValueOnce(new ApiError("boom", 500))
+			.mockImplementation(((endpoint: string) =>
+				Promise.resolve(
+					endpoint.includes("budget-periods") ? [make(2026, 11)] : []
+				)) as never)
+		vi.spyOn(api, "getPage").mockResolvedValue({
+			data: [],
+			total: 0,
+			totalAmount: 0,
+			page: 1,
+			limit: 10
+		} as never)
+		const user = setup()
+		await screen.findByRole("alert")
+		expect(nav.search).toBe("add=recurring")
+
+		await user.click(screen.getByRole("button", { name: "Retry" }))
+		await vi.waitFor(() =>
+			expect(
+				get.mock.calls.filter(([endpoint]) =>
+					String(endpoint).includes("budget-periods")
+				).length
+			).toBeGreaterThanOrEqual(2)
+		)
+		await screen.findByRole("dialog", { name: "Add expense" })
+		expect(nav.search).toBe("")
+	})
+
 	it("doesn't open a form without the parameter", async () => {
 		openMonth("")
 		setup()
