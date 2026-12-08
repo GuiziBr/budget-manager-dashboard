@@ -138,7 +138,7 @@ All models include a `deleted_at` timestamp. No records are physically deleted. 
 
 ### Expense
 
-- An expense **cannot be updated or soft-deleted** if its budget period's `(year, month)` is before the current calendar month — returns **422 Unprocessable Entity**
+- An expense **can be updated or soft-deleted in any month**, including past ones (resolved 2026-11-10, BE-3). Only budget envelopes are locked once their month has passed (see Budget Envelope)
 - Must always reference a **non-deleted** `BudgetPeriod`, `Category`, and `PaymentType`
 - If the referenced `PaymentType.hasStatement = true`, a `bankId` is **required**; omitting it returns **400**
 - `bankId` and `storeId` are optional; if provided (non-null), they must reference a **non-deleted** Bank/Store on create and update — otherwise **404**. Existing expenses keep their reference if the bank/store is deleted later (historical integrity is preserved)
