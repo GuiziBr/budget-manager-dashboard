@@ -1,15 +1,20 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { translations } from "@/constants/translations"
 import { useBanks } from "@/hooks/use-banks"
 import { useCategories } from "@/hooks/use-categories"
 import { usePaymentTypes } from "@/hooks/use-payment-types"
-import { useRecurringExpenses } from "@/hooks/use-recurring-expense"
+import {
+	useDeleteRecurringExpense,
+	useRecurringExpenses
+} from "@/hooks/use-recurring-expense"
 import { useStores } from "@/hooks/use-stores"
-import { getApiErrorMessage } from "@/lib/api-error-message"
+import { describeApiError, getApiErrorMessage } from "@/lib/api-error-message"
 import { currentMonth, formatMonth } from "@/lib/month"
 import {
 	type BillLookups,
@@ -58,7 +63,12 @@ export function RecurringScreen() {
 
 	const [editingId, setEditingId] = useState<string | null>(null)
 	const [cancellingId, setCancellingId] = useState<string | null>(null)
+	const [deletingId, setDeletingId] = useState<string | null>(null)
+	const [deletePending, setDeletePending] = useState(false)
+	const remove = useDeleteRecurringExpense()
 	const openerRef = useRef<HTMLElement | null>(null)
+	// Where the focus lands when the deleted row's menu button is gone
+	const listRef = useRef<HTMLDivElement>(null)
 	const allRows = [...(sections?.active ?? []), ...(sections?.cancelled ?? [])]
 	// Looked up by id so each overlay follows refreshes, and closes if its bill leaves the list
 	const findRow = (id: string | null) =>
@@ -72,6 +82,40 @@ export function RecurringScreen() {
 		setEditingId((current) => (current === editingId ? null : current))
 	const closeCancelling = () =>
 		setCancellingId((current) => (current === cancellingId ? null : current))
+	const deleting = findRow(deletingId)
+	// The dialog has no trigger of its own, so hand the focus back by hand
+	const restoreFocus = () =>
+		setTimeout(() => {
+			const opener = openerRef.current
+			;(opener?.isConnected ? opener : listRef.current)?.focus()
+		}, 0)
+	const closeDelete = () => {
+		setDeletingId(null)
+		restoreFocus()
+	}
+	const confirmDelete = async () => {
+		if (!deleting) return
+		const { id } = deleting.bill
+		const { description } = deleting
+		setDeletePending(true)
+		try {
+			await remove.mutateAsync(id)
+			toast.success(
+				translations.recurring.deleteDialog.deleted.replace(
+					"{description}",
+					() => description
+				)
+			)
+		} catch (error) {
+			const described = describeApiError(error, { action: "deleteRecurring" })
+			// Already gone counts as deleted: refresh quietly. Anything else says why
+			if (described.kind === "alreadyDeleted") await bills.refetch()
+			else toast.error(described.message)
+		} finally {
+			setDeletePending(false)
+			closeDelete()
+		}
+	}
 	const actions = {
 		onEdit: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
@@ -80,6 +124,10 @@ export function RecurringScreen() {
 		onCancel: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
 			setCancellingId(row.bill.id)
+		},
+		onDelete: (row: BillRow, opener: HTMLElement | null) => {
+			openerRef.current = opener
+			setDeletingId(row.bill.id)
 		}
 	}
 
@@ -149,12 +197,25 @@ export function RecurringScreen() {
 				{/* Wired up in RC-09; the empty state has its own button */}
 				{!isEmpty && <Button>{t.addBill}</Button>}
 			</header>
-			{body}
+			<div ref={listRef} tabIndex={-1} className="outline-none">
+				{body}
+			</div>
 			<BillFormPanel
 				open={editing !== null}
 				onClose={closeEditing}
 				row={editing}
 				returnFocusRef={openerRef}
+			/>
+			<ConfirmDeleteModal
+				isOpen={deleting !== null}
+				onClose={closeDelete}
+				onConfirm={confirmDelete}
+				title={t.deleteDialog.title}
+				description={t.deleteDialog.confirm.replace(
+					"{description}",
+					() => deleting?.description ?? ""
+				)}
+				isPending={deletePending}
 			/>
 			<CancelBillDialog
 				open={cancelOpen}
