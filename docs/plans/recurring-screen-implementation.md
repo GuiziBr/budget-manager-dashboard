@@ -136,6 +136,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 - **Backend:** **Q-1**: the wording, the options and the badge all match what RC-00 confirmed. **BE-2**: until reactivation exists there is no "Keep running" choice and no way back (RC-10).
 
 #### RC-08 Delete a bill (R-08)
+- **Status: done (2026-12-07), apart from the browser check.** `ConfirmDeleteModal` wired to the row menu in `RecurringScreen`, with `recurring.deleteDialog` translations. Covered by unit tests only: not yet checked in the browser against the real API, in light and dark, or at 390px.
 - **Goal:** remove a bill.
 - **Includes:** **Delete** in the row menu opens `ConfirmDeleteModal` ("Are you sure you want to delete the recurring bill {description}?" plus the explanation that generated rows stay); one `DELETE` per confirm with the pending spinner; success removes the row and toasts "{Description} deleted"; 404 counts as deleted; other failures show the generic toast and keep the row; focus goes to the list when the row's button is gone (as ST-09).
 - **Done when:** the R-08 acceptance criteria pass against the real API: Netflix leaves the list and the months that had a Netflix row still have it. The test bill and its rows are removed afterwards.
