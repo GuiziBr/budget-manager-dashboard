@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { translations } from "@/constants/translations"
-import { parseWhole } from "@/lib/expense-form"
+import { parseMonthsAlreadyPaid } from "@/lib/expense-form"
 import { checkMoney, formatMoneyInput, parseMoney } from "@/lib/money"
 import { currentMonth, formatMonth, type Month, monthLabel } from "@/lib/month"
 import { lastMonthOf } from "@/lib/recurring-rows"
@@ -30,10 +30,7 @@ export interface CancelMonthOption {
 /** How many months the cancel select offers: the current one and the next 11. */
 const CANCEL_MONTHS = 12
 
-/** The starting count typed in the field: empty means 0, anything but whole digits is `null`. */
-export function parseMonthsAlreadyPaid(input: string): number | null {
-	return input.trim() === "" ? 0 : parseWhole(input)
-}
+export { parseMonthsAlreadyPaid }
 
 export const billFormSchema = z
 	.object({

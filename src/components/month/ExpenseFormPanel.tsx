@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
-import { DollarSign } from "lucide-react"
+import { DollarSign, Hash } from "lucide-react"
 import Link from "next/link"
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
@@ -62,6 +62,8 @@ interface ExpenseFormPanelProps {
 	month: Month
 	/** The expense to edit. Without it the panel adds an expense (M-14); with it, edits that row only (M-17). */
 	expense?: Expense | null
+	/** The type the form opens on when adding. Defaults to a one-time expense. */
+	initialType?: FormExpenseType
 	/** An expense was saved. Adding goes back to the first page; editing leaves the table where it is. */
 	onSaved?: () => void
 	returnFocusRef?: RefObject<HTMLElement | null>
@@ -122,6 +124,7 @@ export function ExpenseFormPanel({
 	periodId,
 	month,
 	expense,
+	initialType,
 	onSaved,
 	returnFocusRef
 }: ExpenseFormPanelProps) {
@@ -153,6 +156,7 @@ export function ExpenseFormPanel({
 		>
 			<ExpenseFormBody
 				expense={expense ?? undefined}
+				initialType={initialType}
 				periodId={periodId}
 				month={month}
 				monthName={label}
@@ -166,6 +170,7 @@ export function ExpenseFormPanel({
 
 function ExpenseFormBody({
 	expense,
+	initialType,
 	periodId,
 	month,
 	monthName,
@@ -174,6 +179,7 @@ function ExpenseFormBody({
 	onSavingChange
 }: {
 	expense?: Expense
+	initialType?: FormExpenseType
 	periodId: Id
 	month: Month
 	monthName: string
@@ -232,6 +238,7 @@ function ExpenseFormBody({
 				stores: stores.data
 			}}
 			expense={expense}
+			initialType={initialType}
 			periodId={periodId}
 			month={month}
 			monthName={monthName}
@@ -275,6 +282,7 @@ function withDeleted<T extends { id: string }>(
 function ExpenseForm({
 	lookups,
 	expense,
+	initialType,
 	periodId,
 	month,
 	monthName,
@@ -284,6 +292,7 @@ function ExpenseForm({
 }: {
 	lookups: Lookups
 	expense?: Expense
+	initialType?: FormExpenseType
 	periodId: Id
 	month: Month
 	monthName: string
@@ -322,7 +331,9 @@ function ExpenseForm({
 		formState: { errors, isSubmitted, isSubmitting }
 	} = useForm<ExpenseFormValues>({
 		resolver: zodResolver(schema),
-		defaultValues: expense ? expenseToFormValues(expense) : EMPTY_EXPENSE_FORM
+		defaultValues: expense
+			? expenseToFormValues(expense)
+			: { ...EMPTY_EXPENSE_FORM, type: initialType ?? EMPTY_EXPENSE_FORM.type }
 	})
 
 	// The fields appear after the lists load, which can be after the panel took the focus
@@ -840,6 +851,38 @@ function ExpenseForm({
 							</FormField>
 						)}
 					</>
+				)}
+				{!editing && isRecurring && (
+					<FormField
+						id="expense-months-paid"
+						label={translations.recurring.form.monthsAlreadyPaid}
+						error={errors.monthsAlreadyPaid?.message}
+					>
+						<Input
+							id="expense-months-paid"
+							icon={Hash}
+							inputMode="numeric"
+							autoComplete="off"
+							aria-invalid={!!errors.monthsAlreadyPaid}
+							aria-describedby={
+								errors.monthsAlreadyPaid
+									? fieldErrorId("expense-months-paid")
+									: "expense-months-paid-hint"
+							}
+							className={
+								errors.monthsAlreadyPaid
+									? "border-danger focus-within:border-danger"
+									: undefined
+							}
+							{...register("monthsAlreadyPaid")}
+						/>
+						<p
+							id="expense-months-paid-hint"
+							className="m-0 text-muted-foreground text-sm"
+						>
+							{translations.recurring.form.monthsAlreadyPaidHint}
+						</p>
+					</FormField>
 				)}
 				{editing && type === "installment" && (
 					<p
