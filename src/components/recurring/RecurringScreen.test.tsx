@@ -6,6 +6,9 @@ import { ApiError, api } from "@/lib/api"
 import { createQueryWrapper } from "@/test/query-wrapper"
 import { RecurringScreen } from "./RecurringScreen"
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock("sonner", () => ({ toast }))
+
 const NOW = new Date("2026-11-15T12:00:00Z")
 
 beforeEach(() => {
@@ -241,6 +244,142 @@ describe("RecurringScreen", () => {
 			await userEvent.click(screen.getByRole("button", { name: "Keep bill" }))
 			await waitFor(() => expect(screen.queryByText("Cancel Rent?")).toBeNull())
 			expect(trigger).toHaveFocus()
+		})
+	})
+
+	describe("delete dialog", () => {
+		const openDelete = async (name: string) => {
+			const trigger = await screen.findByRole("button", {
+				name: `Actions for ${name}`
+			})
+			await userEvent.click(trigger)
+			await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }))
+			return trigger
+		}
+		const confirm = () =>
+			userEvent.click(
+				within(screen.getByRole("dialog")).getByRole("button", {
+					name: "Delete"
+				})
+			)
+
+		it("deletes the bill, toasts and hands the focus to the list", async () => {
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Netflix" })
+			])
+			const del = vi.spyOn(api, "delete").mockResolvedValue(undefined)
+			setup()
+			await openDelete("Rent")
+			expect(
+				await screen.findByText(/delete the recurring bill Rent\?/)
+			).toBeInTheDocument()
+			mockApi([bill({ id: "2", description: "Netflix" })])
+			await confirm()
+			await waitFor(() =>
+				expect(
+					screen.queryByRole("button", { name: "Actions for Rent" })
+				).toBeNull()
+			)
+			expect(del).toHaveBeenCalledTimes(1)
+			expect(del).toHaveBeenCalledWith("recurring-expenses/1")
+			expect(toast.success).toHaveBeenCalledWith("Rent deleted")
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+			await waitFor(() =>
+				expect(document.activeElement?.getAttribute("tabindex")).toBe("-1")
+			)
+		})
+
+		it("counts a 404 as deleted without an error", async () => {
+			mockApi([bill({ id: "1", description: "Rent" })])
+			vi.spyOn(api, "delete").mockRejectedValue(new ApiError("gone", 404))
+			setup()
+			await openDelete("Rent")
+			await confirm()
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+			expect(toast.error).not.toHaveBeenCalled()
+			expect(toast.success).not.toHaveBeenCalled()
+		})
+
+		it("keeps the row and shows the generic toast on another failure", async () => {
+			mockApi([bill({ id: "1", description: "Rent" })])
+			vi.spyOn(api, "delete").mockRejectedValue(new ApiError("boom", 500))
+			setup()
+			const trigger = await openDelete("Rent")
+			await confirm()
+			await waitFor(() =>
+				expect(toast.error).toHaveBeenCalledWith(
+					"Couldn't delete the recurring bill. Try again."
+				)
+			)
+			await waitFor(() => expect(trigger).toHaveFocus())
+			expect(trigger).toBeInTheDocument()
+		})
+
+		it("hands the focus to the list when a refresh removes the bill", async () => {
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Netflix" })
+			])
+			const { wrapper, queryClient } = createQueryWrapper()
+			render(<RecurringScreen />, { wrapper })
+			await openDelete("Rent")
+			await screen.findByRole("dialog")
+			mockApi([bill({ id: "2", description: "Netflix" })])
+			await queryClient.invalidateQueries({ queryKey: ["recurring-expenses"] })
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+			await waitFor(() =>
+				expect(document.activeElement?.getAttribute("tabindex")).toBe("-1")
+			)
+		})
+
+		it("ignores a late answer from a closed dialog once another is open", async () => {
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Netflix" })
+			])
+			let resolveDelete: () => void = () => {}
+			const del = vi.spyOn(api, "delete").mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					resolveDelete = resolve
+				})
+			)
+			const { wrapper, queryClient } = createQueryWrapper()
+			render(<RecurringScreen />, { wrapper })
+			await openDelete("Rent")
+			await confirm()
+			// Rent leaves the list while its delete is pending, which closes its dialog
+			mockApi([bill({ id: "2", description: "Netflix" })])
+			await queryClient.invalidateQueries({ queryKey: ["recurring-expenses"] })
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+			await openDelete("Netflix")
+			expect(await screen.findByRole("dialog")).toBeInTheDocument()
+			resolveDelete()
+			await new Promise((resolve) => setTimeout(resolve, 50))
+
+			// Netflix's dialog stays open, idle, and nothing was sent for it
+			const dialog = screen.getByRole("dialog")
+			expect(
+				within(dialog).getByRole("button", { name: "Delete" })
+			).toBeEnabled()
+			expect(del).toHaveBeenCalledTimes(1)
+		})
+
+		it("sends nothing when cancelled, and works on a cancelled bill", async () => {
+			mockApi([
+				bill({ id: "1", description: "Netflix", cancelledAt: "2026-10-01" })
+			])
+			const del = vi.spyOn(api, "delete").mockResolvedValue(undefined)
+			setup()
+			await userEvent.click(
+				await screen.findByRole("button", { name: /Cancelled/ })
+			)
+			const trigger = await openDelete("Netflix")
+			await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+			expect(del).not.toHaveBeenCalled()
+			await waitFor(() => expect(trigger).toHaveFocus())
 		})
 	})
 
