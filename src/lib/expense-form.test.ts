@@ -343,6 +343,36 @@ describe("recurring form", () => {
 		).toEqual({})
 	})
 
+	it("accepts an empty or whole starting count and rejects anything else", () => {
+		expect(issues({ ...bill, monthsAlreadyPaid: "" })).toEqual({})
+		expect(issues({ ...bill, monthsAlreadyPaid: "10" })).toEqual({})
+		for (const bad of ["-1", "1.5", "abc"]) {
+			expect(issues({ ...bill, monthsAlreadyPaid: bad })).toEqual({
+				monthsAlreadyPaid: "Enter a whole number, 0 or more."
+			})
+		}
+	})
+
+	it("ignores the starting count on other types", () => {
+		expect(
+			issues({ ...bill, type: "one-time", monthsAlreadyPaid: "abc" })
+		).toEqual({})
+	})
+
+	it("sends the starting count only when it is above 0", () => {
+		const body = (monthsAlreadyPaid: string) =>
+			buildCreateExpenseInput({ ...bill, monthsAlreadyPaid }, "p1")
+		expect(body("10")).toMatchObject({ monthsAlreadyPaid: 10 })
+		expect(body("0")).not.toHaveProperty("monthsAlreadyPaid")
+		expect(body("")).not.toHaveProperty("monthsAlreadyPaid")
+	})
+
+	it("clears the starting count after Finish & add another", () => {
+		expect(
+			afterAddAnother({ ...bill, monthsAlreadyPaid: "10" }).monthsAlreadyPaid
+		).toBe("")
+	})
+
 	it("builds the bill without a purchase date", () => {
 		expect(
 			buildCreateExpenseInput({ ...bill, purchasedAt: "2026-11-04" }, "p1")

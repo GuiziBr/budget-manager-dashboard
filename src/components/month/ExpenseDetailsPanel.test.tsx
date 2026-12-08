@@ -283,6 +283,29 @@ describe("ExpenseDetailsPanel", () => {
 		await vi.waitFor(() => expect(panel.queryByRole("status")).toBeNull())
 	})
 
+	it("hides the link to Recurring when the bill was deleted", async () => {
+		vi.spyOn(api, "get").mockRejectedValue(new ApiError("not found", 404))
+		vi.spyOn(api, "getPage").mockResolvedValue(
+			page([expense(1, { recurringExpenseId: "r1", monthsRunning: 2 })])
+		)
+		const { wrapper } = createQueryWrapper()
+		render(
+			<ExpenseDetailsPanel
+				onClose={vi.fn()}
+				periodId="p1"
+				expenseId="1"
+				canEdit
+			/>,
+			{ wrapper }
+		)
+		const panel = await dialog()
+		await openTab(panel, "Recurring bill")
+		await vi.waitFor(() => expect(panel.queryByRole("status")).toBeNull())
+		expect(panel.getByText("Month 2")).toBeInTheDocument()
+		expect(panel.queryByRole("link", { name: "Recurring" })).toBeNull()
+		expect(api.get).toHaveBeenCalledTimes(1)
+	})
+
 	it("keeps the real name of a deleted lookup as given by the API", async () => {
 		setup([expense(1, { category: { id: "x", name: "Old category" } })])
 		expect((await dialog()).getByText("Old category")).toBeInTheDocument()

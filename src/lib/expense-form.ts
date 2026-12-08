@@ -36,6 +36,8 @@ export interface ExpenseFormValues {
 	intervalPreset: IntervalPreset
 	customIntervalDays: string
 	firstPurchasedAt: string
+	/** Recurring bills: months already paid before the bill was added here. */
+	monthsAlreadyPaid: string
 }
 
 export const EMPTY_EXPENSE_FORM: ExpenseFormValues = {
@@ -52,7 +54,8 @@ export const EMPTY_EXPENSE_FORM: ExpenseFormValues = {
 	installmentCount: "",
 	intervalPreset: "30",
 	customIntervalDays: "",
-	firstPurchasedAt: ""
+	firstPurchasedAt: "",
+	monthsAlreadyPaid: ""
 }
 
 /** A fresh form for the next expense, keeping type, category, payment type and bank (Finish & add another). */
@@ -93,7 +96,8 @@ export function createExpenseFormSchema(
 			installmentCount: z.string(),
 			intervalPreset: z.enum(["30", "14", "custom"]),
 			customIntervalDays: z.string(),
-			firstPurchasedAt: z.string()
+			firstPurchasedAt: z.string(),
+			monthsAlreadyPaid: z.string()
 		})
 		.superRefine((values, ctx) => {
 			const amount = checkMoney(values.amount)
@@ -151,6 +155,17 @@ export function createExpenseFormSchema(
 				}
 			}
 			if (
+				values.type === "recurring" &&
+				!editing &&
+				parseMonthsAlreadyPaid(values.monthsAlreadyPaid) === null
+			) {
+				ctx.addIssue({
+					code: "custom",
+					path: ["monthsAlreadyPaid"],
+					message: translations.recurring.form.validation.monthsAlreadyPaid
+				})
+			}
+			if (
 				values.paymentTypeId &&
 				!values.bankId &&
 				requiresBank(values.paymentTypeId)
@@ -169,6 +184,11 @@ export function parseWhole(input: string): number | null {
 	if (!/^\d+$/.test(input.trim())) return null
 	const value = Number(input.trim())
 	return Number.isSafeInteger(value) ? value : null
+}
+
+/** The starting count typed in the field: empty means 0, anything but whole digits is `null`. */
+export function parseMonthsAlreadyPaid(input: string): number | null {
+	return input.trim() === "" ? 0 : parseWhole(input)
 }
 
 /** The payments of the plan being typed, or `null` while it isn't a valid plan. */
@@ -241,7 +261,14 @@ export function buildCreateExpenseInput(
 		...(values.paidAt && { paidAt: values.paidAt })
 	}
 	// A recurring bill has no purchase date: it starts in the month being viewed.
-	if (values.type === "recurring") return { type: "recurring", ...shared }
+	if (values.type === "recurring") {
+		const monthsAlreadyPaid = parseMonthsAlreadyPaid(values.monthsAlreadyPaid)
+		return {
+			type: "recurring",
+			...shared,
+			...(monthsAlreadyPaid && { monthsAlreadyPaid })
+		}
+	}
 	return {
 		type: "one-time",
 		...shared,

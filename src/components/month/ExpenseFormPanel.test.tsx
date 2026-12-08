@@ -891,6 +891,56 @@ describe("ExpenseFormPanel", () => {
 			)
 		})
 
+		it("asks for the starting count on a new recurring bill only", async () => {
+			const { user } = setup()
+			await ready()
+			expect(screen.queryByLabelText("Months already paid")).toBeNull()
+			await user.click(screen.getByRole("tab", { name: "Recurring" }))
+			expect(screen.getByLabelText("Months already paid")).toBeVisible()
+		})
+
+		it("sends the starting count, and blocks one that isn't a whole number", async () => {
+			const post = vi.spyOn(api, "post").mockResolvedValue(created as never)
+			const { user, onClose } = setup()
+			await ready()
+			await fillBill(user)
+			await user.type(screen.getByLabelText("Months already paid"), "1.5")
+			await user.click(screen.getByRole("button", { name: "Finish" }))
+			expect(
+				await screen.findByText("Enter a whole number, 0 or more.")
+			).toBeVisible()
+			expect(post).not.toHaveBeenCalled()
+
+			await user.clear(screen.getByLabelText("Months already paid"))
+			await user.type(screen.getByLabelText("Months already paid"), "10")
+			await user.click(screen.getByRole("button", { name: "Finish" }))
+
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
+			expect(post).toHaveBeenCalledWith(
+				"expenses",
+				expect.objectContaining({ type: "recurring", monthsAlreadyPaid: 10 })
+			)
+		})
+
+		it("opens on Recurring when asked to", async () => {
+			const { wrapper } = createQueryWrapper()
+			render(
+				<ExpenseFormPanel
+					open
+					onClose={vi.fn()}
+					periodId="p1"
+					month={{ year: 2026, month: 11 }}
+					initialType="recurring"
+				/>,
+				{ wrapper }
+			)
+			await ready()
+			expect(screen.getByRole("tab", { name: "Recurring" })).toHaveAttribute(
+				"aria-selected",
+				"true"
+			)
+		})
+
 		it("doesn't send a purchase date typed before switching to recurring", async () => {
 			const post = vi.spyOn(api, "post").mockResolvedValue(created as never)
 			const { user, onClose } = setup()
@@ -1145,5 +1195,21 @@ describe("editing an expense (M-17)", () => {
 		const note = screen.getByTestId("recurring-edit-note")
 		expect(within(note).getByRole("link")).toHaveAttribute("href", "/recurring")
 		expect(screen.queryByLabelText("Purchased")).not.toBeInTheDocument()
+	})
+
+	it("drops the link in the edit note when the bill was deleted", async () => {
+		vi.mocked(api.get).mockImplementation(((endpoint: string) =>
+			endpoint.startsWith("recurring-expenses/")
+				? Promise.reject(new ApiError("not found", 404))
+				: Promise.resolve(data[endpoint] ?? [])) as never)
+		setup({
+			expense: { ...saved, recurringExpenseId: "r1", purchasedAt: null }
+		})
+		await ready()
+		const note = screen.getByTestId("recurring-edit-note")
+		await vi.waitFor(() =>
+			expect(within(note).queryByRole("link")).not.toBeInTheDocument()
+		)
+		expect(note).toHaveTextContent("The bill itself stays as it is.")
 	})
 })

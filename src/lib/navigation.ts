@@ -67,6 +67,9 @@ export const findSettingsSection = (id: string) =>
 
 export const DEFAULT_PATH = MONTH_PATH
 
+/** The Month screen on the current month with the recurring bill form open (read once, then removed). */
+export const ADD_RECURRING_HREF = `${MONTH_PATH}?add=recurring`
+
 export function monthHref(month: Month): string {
 	return `${MONTH_PATH}?period=${formatMonth(month)}`
 }

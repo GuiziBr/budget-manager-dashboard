@@ -16,7 +16,7 @@ const nav = vi.hoisted(() => ({
 const notify = () => {
 	for (const listener of nav.listeners) listener()
 }
-const toSearch = (href: string) => href.replace(/^\?/, "")
+const toSearch = (href: string) => href.replace(/^[^?]*\??/, "")
 const toast = vi.hoisted(() => ({
 	error: vi.fn(),
 	success: vi.fn(),
@@ -556,6 +556,90 @@ describe("MonthScreen add expense", () => {
 		await vi.waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 		)
+	})
+})
+
+describe("MonthScreen add=recurring", () => {
+	const openMonth = (search: string, periods = [make(2026, 11)]) => {
+		nav.search = search
+		vi.spyOn(api, "getPage").mockResolvedValue({
+			data: [],
+			total: 0,
+			totalAmount: 0,
+			page: 1,
+			limit: 10
+		} as never)
+		vi.spyOn(api, "get").mockImplementation(((endpoint: string) =>
+			Promise.resolve(
+				endpoint.includes("budget-periods") ? periods : []
+			)) as never)
+	}
+
+	it("opens the form on Recurring and drops the parameter", async () => {
+		openMonth("add=recurring")
+		setup()
+		const dialog = await screen.findByRole("dialog", { name: "Add expense" })
+		expect(
+			await within(dialog).findByRole("tab", { name: "Recurring" })
+		).toHaveAttribute("aria-selected", "true")
+		expect(nav.search).toBe("")
+		expect(nav.history).toEqual([])
+	})
+
+	it("keeps the other parameters", async () => {
+		openMonth("period=2026-11&add=recurring")
+		setup()
+		await screen.findByRole("dialog", { name: "Add expense" })
+		expect(nav.search).toBe("period=2026-11")
+	})
+
+	it("drops the parameter without a form when the month isn't opened", async () => {
+		openMonth("add=recurring", [])
+		setup()
+		expect(
+			await screen.findByRole("button", { name: "Open November 2026" })
+		).toBeVisible()
+		await vi.waitFor(() => expect(nav.search).toBe(""))
+		expect(screen.queryByRole("dialog", { name: "Add expense" })).toBeNull()
+	})
+
+	it("keeps the parameter through an error, opening the form once a retry succeeds", async () => {
+		nav.search = "add=recurring"
+		const get = vi
+			.spyOn(api, "get")
+			.mockRejectedValueOnce(new ApiError("boom", 500))
+			.mockImplementation(((endpoint: string) =>
+				Promise.resolve(
+					endpoint.includes("budget-periods") ? [make(2026, 11)] : []
+				)) as never)
+		vi.spyOn(api, "getPage").mockResolvedValue({
+			data: [],
+			total: 0,
+			totalAmount: 0,
+			page: 1,
+			limit: 10
+		} as never)
+		const user = setup()
+		await screen.findByRole("alert")
+		expect(nav.search).toBe("add=recurring")
+
+		await user.click(screen.getByRole("button", { name: "Retry" }))
+		await vi.waitFor(() =>
+			expect(
+				get.mock.calls.filter(([endpoint]) =>
+					String(endpoint).includes("budget-periods")
+				).length
+			).toBeGreaterThanOrEqual(2)
+		)
+		await screen.findByRole("dialog", { name: "Add expense" })
+		expect(nav.search).toBe("")
+	})
+
+	it("doesn't open a form without the parameter", async () => {
+		openMonth("")
+		setup()
+		await screen.findByRole("region", { name: "Month summary" })
+		expect(screen.queryByRole("dialog", { name: "Add expense" })).toBeNull()
 	})
 })
 
