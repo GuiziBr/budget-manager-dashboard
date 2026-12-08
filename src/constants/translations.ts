@@ -580,6 +580,9 @@ export const translations = {
 			gone: "This recurring bill no longer exists.",
 			saveFailed: "Couldn't save the recurring bill. Try again.",
 			cancelFailed: "Couldn't cancel the bill. Try again.",
+			reactivateBlocked:
+				"This bill can't be reactivated. It, or its category, payment type, bank or store, was deleted.",
+			reactivateFailed: "Couldn't reactivate the bill. Try again.",
 			deleteFailed: "Couldn't delete the recurring bill. Try again."
 		},
 		lookup: {

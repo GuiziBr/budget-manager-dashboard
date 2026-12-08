@@ -21,11 +21,13 @@ export type ApiErrorContext =
 	| { action: "deleteLookup"; lookup: LookupField; name: string }
 	| { action: "saveRecurring" }
 	| { action: "cancelRecurring" }
+	| { action: "reactivateRecurring" }
 	| { action: "deleteRecurring" }
 	| { action: "mutate" }
 
 export type ApiErrorKind =
 	| "recurringGone"
+	| "reactivateBlocked"
 	| "duplicateName"
 	| "inUse"
 	| "lookupItemGone"
@@ -143,7 +145,13 @@ function describeLookupError(
 
 type RecurringContext = Extract<
 	ApiErrorContext,
-	{ action: "saveRecurring" | "cancelRecurring" | "deleteRecurring" }
+	{
+		action:
+			| "saveRecurring"
+			| "cancelRecurring"
+			| "reactivateRecurring"
+			| "deleteRecurring"
+	}
 >
 
 /**
@@ -159,6 +167,18 @@ function describeRecurringError(
 	if (context.action === "deleteRecurring") {
 		if (status === 404) return { kind: "alreadyDeleted", message: "" }
 		return { kind: "generic", message: errors.recurring.deleteFailed }
+	}
+
+	// The backend also answers 404 when the bill's category, payment type, bank or
+	// store was deleted, so "no longer exists" would be wrong here
+	if (context.action === "reactivateRecurring") {
+		if (status === 404) {
+			return {
+				kind: "reactivateBlocked",
+				message: errors.recurring.reactivateBlocked
+			}
+		}
+		return { kind: "generic", message: errors.recurring.reactivateFailed }
 	}
 
 	if (status === 404) {
@@ -201,6 +221,7 @@ export function describeApiError(
 	if (
 		context.action === "saveRecurring" ||
 		context.action === "cancelRecurring" ||
+		context.action === "reactivateRecurring" ||
 		context.action === "deleteRecurring"
 	) {
 		return describeRecurringError(error, context)

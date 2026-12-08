@@ -375,6 +375,29 @@ describe("cancelling a recurring bill", () => {
 	})
 })
 
+describe("reactivating a recurring bill", () => {
+	const ctx = { action: "reactivateRecurring" } as const
+	const failed = "Couldn't reactivate the bill. Try again."
+
+	it("404 says it can't be reactivated, not that the bill is gone", () => {
+		expect(describeApiError(new ApiError("not found", 404), ctx)).toEqual({
+			kind: "reactivateBlocked",
+			message:
+				"This bill can't be reactivated. It, or its category, payment type, bank or store, was deleted."
+		})
+	})
+
+	it.each([400, 409, 422, 500])("%i gives the reactivate message", (status) => {
+		expect(
+			describeApiError(new ApiError("raw backend text", status), ctx)
+		).toEqual({ kind: "generic", message: failed })
+	})
+
+	it("a network failure gives the reactivate message", () => {
+		expect(getApiErrorMessage(new TypeError("fetch failed"), ctx)).toBe(failed)
+	})
+})
+
 describe("deleting a recurring bill", () => {
 	const ctx = { action: "deleteRecurring" } as const
 	const failed = "Couldn't delete the recurring bill. Try again."
