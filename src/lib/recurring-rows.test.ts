@@ -4,6 +4,7 @@ import {
 	type BillLookups,
 	billRow,
 	billStatus,
+	canReactivate,
 	monthsRunning,
 	splitBills
 } from "./recurring-rows"
@@ -181,6 +182,40 @@ describe("billRow", () => {
 			expect(cell).toEqual({ name: "", deleted: true })
 		}
 	})
+})
+
+describe("canReactivate", () => {
+	const can = (overrides: Partial<RecurringExpense>) =>
+		canReactivate(billRow(bill(overrides), lookups, NOW))
+
+	it("is offered on an ending bill", () => {
+		expect(can({ cancelledAt: "2026-12-01" })).toBe(true)
+	})
+
+	it("is offered on a cancelled bill", () => {
+		expect(can({ cancelledAt: "2026-10-01" })).toBe(true)
+	})
+
+	it("is not offered on an active bill", () => {
+		expect(can({})).toBe(false)
+	})
+
+	it("is not offered on an upcoming bill", () => {
+		expect(can({ startedAt: "2027-01-01" })).toBe(false)
+	})
+
+	it("is offered when the bank and store are empty", () => {
+		expect(
+			can({ cancelledAt: "2026-10-01", bankId: null, storeId: null })
+		).toBe(true)
+	})
+
+	it.each(["categoryId", "paymentTypeId", "bankId", "storeId"] as const)(
+		"is not offered when the %s was deleted",
+		(field) => {
+			expect(can({ cancelledAt: "2026-10-01", [field]: "gone" })).toBe(false)
+		}
+	)
 })
 
 describe("splitBills", () => {
