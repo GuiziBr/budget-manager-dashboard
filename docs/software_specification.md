@@ -44,7 +44,7 @@ A `RECURRING_EXPENSE` acts as a template for an expense that repeats every month
 
 The backfill in step 3 is necessary because period-open is a one-shot event — any recurring template created after a period is already open would otherwise never receive an expense row for that period. A partial unique index on `(budget_period_id, recurring_expense_id) WHERE deleted_at IS NULL` prevents duplicate rows regardless of creation order.
 
-**Management:** Existing recurring expenses are managed via `GET /recurring-expenses`, `GET /recurring-expenses/:id`, `PATCH /recurring-expenses/:id` (to update description, amount, or set `cancelledAt`), and `DELETE /recurring-expenses/:id`.
+**Management:** Existing recurring expenses are managed via `GET /recurring-expenses`, `GET /recurring-expenses/:id`, `PATCH /recurring-expenses/:id` (to update description, amount, or set or clear `cancelledAt`), and `DELETE /recurring-expenses/:id`.
 
 ---
 
@@ -138,7 +138,7 @@ All models include a `deleted_at` timestamp. No records are physically deleted. 
 
 ### Expense
 
-- An expense **can be updated or soft-deleted in any month**, including past ones (resolved 2026-11-10, BE-3). Only budget envelopes are locked once their month has passed (see Budget Envelope)
+- An expense **cannot be updated or soft-deleted** if its budget period's `(year, month)` is before the current calendar month — returns **422 Unprocessable Entity**
 - Must always reference a **non-deleted** `BudgetPeriod`, `Category`, and `PaymentType`
 - If the referenced `PaymentType.hasStatement = true`, a `bankId` is **required**; omitting it returns **400**
 - `bankId` and `storeId` are optional; if provided (non-null), they must reference a **non-deleted** Bank/Store on create and update — otherwise **404**. Existing expenses keep their reference if the bank/store is deleted later (historical integrity is preserved)
@@ -152,7 +152,7 @@ All models include a `deleted_at` timestamp. No records are physically deleted. 
 
 - Must reference a **non-deleted** `Category` and `PaymentType` at creation time
 - `cancelledAt` must be ≥ the first day of the current calendar month; past-month dates return **400**
-- Setting `cancelledAt` stops generation of new expense rows for future periods; already-generated rows are untouched; `cancelledAt` can be cleared to reactivate the template
+- Setting `cancelledAt` stops generation of new expense rows for future periods; already-generated rows are untouched; `cancelledAt` can be cleared (`null`) to reactivate the template; the past-month check applies only to non-null dates, and templates that are soft-deleted, or that reference a soft-deleted category, payment type, bank or store, cannot be reactivated (404)
 - **Soft-deleting** a `RecurringExpense` also sets `cancelledAt = now()` atomically, ensuring no future rows are generated; already-generated rows are untouched
 - `description`, `amount`, and `cancelledAt` can be updated freely after creation; FK references (`categoryId`, `paymentTypeId`, `bankId`, `storeId`) are immutable
 
