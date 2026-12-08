@@ -144,7 +144,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 ### Phase 4 — Add
 
 #### RC-09 Add from the Recurring screen, starting count on the Month form (R-04, R-09)
-- **Status: done (2026-12-07), apart from the browser check.** `ADD_RECURRING_HREF` in `src/lib/navigation.ts`; `useMonthAddParam` (`src/hooks/use-month-add-param.ts`) read by `MonthScreen`; `initialType` and the Months already paid field on `ExpenseFormPanel`; `parseMonthsAlreadyPaid` moved to `lib/expense-form.ts` (re-exported from `lib/recurring-form.ts`); `isBillDeleted` in `use-recurring-expense.ts` (a 404 on the bill read is no longer retried). Covered by unit tests only: not yet checked in the browser against the real API, in light and dark, at 390px, nor that `GET /recurring-expenses/:id` answers 404 for a deleted bill.
+- **Status: done (2026-12-07), apart from the browser check.** `ADD_RECURRING_HREF` in `src/lib/navigation.ts`; `useMonthAddParam` (`src/hooks/use-month-add-param.ts`) read by `MonthScreen`; `initialType` and the Months already paid field on `ExpenseFormPanel`; `parseMonthsAlreadyPaid` moved to `lib/expense-form.ts` (re-exported from `lib/recurring-form.ts`); `isBillDeleted` in `use-recurring-expense.ts` (a 404 on the bill read is no longer retried). Checked against the real API (2026-12-07): `POST /expenses` with `monthsAlreadyPaid: 10` gives `monthsRunning` 11 and stores the count on the bill; after `DELETE` the bill's `GET` answers 404, it leaves the list, and its row stays (throwaway data removed). Not yet checked in the browser, in light and dark, or at 390px.
 - **Goal:** the Add button works, and the starting count can be set when a bill is created.
 - **Includes:**
   - the Add button links to `/month?add=recurring`; the Month screen reads `add=recurring` (`use-month-page.ts`), opens `ExpenseFormPanel` on the **Recurring** type for the current month and removes the parameter once the form is open (replace, no history entry); if the month isn't opened, the parameter is dropped and the usual "Open {Month}" state shows;
@@ -181,6 +181,6 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 |---|---|---|
 | Q-1 | What `cancelledAt` means for the last month | RC-00 (resolved) |
 | Q-2 | Does a starting-count change refresh `monthsRunning` on existing rows | RC-00 (resolved) |
-| Q-3 | Hide the Month screen's link to a deleted bill | RC-09 (built; needs the 404 check) |
+| Q-3 | Hide the Month screen's link to a deleted bill | RC-09 (done; 404 confirmed against the API) |
 | BE-2 | Reactivate | RC-10, waits on the backend |
 | G-16 | Names and `monthsRunning` on templates | Optional clean-up in RC-01 and RC-05 when the backend delivers |
