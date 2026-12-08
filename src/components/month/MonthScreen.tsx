@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal"
 import { AddFabMenu } from "@/components/month/AddMenu"
@@ -51,6 +51,7 @@ import { useLinkedSelection } from "@/hooks/use-linked-selection"
 import { useLinkedSelectionSync } from "@/hooks/use-linked-selection-sync"
 import { PHONE_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 import { useMonthAccess } from "@/hooks/use-month-access"
+import { useMonthAddParam } from "@/hooks/use-month-add-param"
 import { useMonthPage } from "@/hooks/use-month-page"
 import { ApiError } from "@/lib/api"
 import {
@@ -63,6 +64,7 @@ import {
 	envelopeDeleteMessage
 } from "@/lib/envelope-form"
 import { deleteMessage } from "@/lib/expense-delete"
+import { type FormExpenseType } from "@/lib/expense-form"
 import { todayIso } from "@/lib/format-date"
 import { incomeDeleteMessage } from "@/lib/income-form"
 import { currentMonth, monthLabel, previousOpenedMonth } from "@/lib/month"
@@ -94,6 +96,8 @@ export function MonthScreen() {
 	const isPhone = useMediaQuery(PHONE_QUERY)
 	const [incomeFor, setIncomeFor] = useState<string | null>(null)
 	const [formOpen, setFormOpen] = useState(false)
+	// The type the form opens on when it was asked for (`?add=recurring`); otherwise the default
+	const [formType, setFormType] = useState<FormExpenseType | undefined>()
 	// The expense being edited; without one the form adds an expense
 	const [editing, setEditing] = useState<Expense | null>(null)
 	// The expense waiting for the delete confirmation
@@ -398,7 +402,11 @@ export function MonthScreen() {
 	const [fabMenuOpen, setFabMenuOpen] = useState(false)
 	const { page, setPage } = useMonthPage()
 	// One panel at a time: the form replaces whatever else is open
-	const openForm = (opener?: HTMLElement | null, expense?: Expense) => {
+	const openForm = (
+		opener?: HTMLElement | null,
+		expense?: Expense,
+		type?: FormExpenseType
+	) => {
 		formOpener.current =
 			opener ?? (document.activeElement as HTMLElement | null)
 		setIncomeFor(null)
@@ -410,8 +418,26 @@ export function MonthScreen() {
 		if (selection) link.clear()
 		setFabMenuOpen(false)
 		setEditing(expense ?? null)
+		setFormType(type)
 		setFormOpen(true)
 	}
+	// The Recurring screen's Add button: act on the request once the month is known, then
+	// drop it from the address. A month that can't take bills (not opened, past) just loses it
+	const addParam = useMonthAddParam()
+	const addTarget = addParam.target
+	const clearAddParam = addParam.clear
+	// The address updates a moment after `clear`: the flag keeps the request from acting twice
+	const addHandled = useRef(false)
+	useEffect(() => {
+		if (!addTarget) {
+			addHandled.current = false
+			return
+		}
+		if (addHandled.current || state === "loading") return
+		addHandled.current = true
+		if (canEdit && period) openForm(null, undefined, "recurring")
+		clearAddParam()
+	})
 	const openEdit = (expense: Expense) => openForm(undefined, expense)
 	// One panel at a time: the income form replaces whatever else is open. From the income
 	// panel, the panel comes back once the form closes, so the change shows in the list
@@ -617,6 +643,7 @@ export function MonthScreen() {
 						periodId={period.id}
 						month={month}
 						expense={editing}
+						initialType={formType}
 						onSaved={() => {
 							// A new expense is on the first page; an edited row stays where it is
 							if (!editing && page > 1) setPage(1)
