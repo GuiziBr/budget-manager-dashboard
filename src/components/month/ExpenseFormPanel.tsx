@@ -23,6 +23,10 @@ import {
 	PAYMENT_TYPES_QUERY_KEY,
 	usePaymentTypes
 } from "@/hooks/use-payment-types"
+import {
+	isBillDeleted,
+	useRecurringExpense
+} from "@/hooks/use-recurring-expense"
 import { STORES_QUERY_KEY, useStores } from "@/hooks/use-stores"
 import { type ApiErrorField, describeApiError } from "@/lib/api-error-message"
 import {
@@ -305,6 +309,8 @@ function ExpenseForm({
 	const updateExpense = useUpdateExpense()
 	const editing = !!expense
 	const periods = useBudgetPeriods()
+	// Read for a recurring row only: its bill may have been deleted since
+	const bill = useRecurringExpense(expense?.recurringExpenseId ?? undefined)
 
 	// The latest purchase date allowed, fixed while the form is open
 	const today = useRef(todayIso()).current
@@ -897,13 +903,18 @@ function ExpenseForm({
 						data-testid="recurring-edit-note"
 						className="text-muted-foreground text-sm"
 					>
-						{t.editNotes.recurring}{" "}
-						<Link
-							href={RECURRING_PATH}
-							className="font-medium text-foreground underline underline-offset-2"
-						>
-							{t.editNotes.recurringLink}
-						</Link>
+						{t.editNotes.recurring}
+						{!isBillDeleted(bill.error) && (
+							<>
+								{" "}
+								<Link
+									href={RECURRING_PATH}
+									className="font-medium text-foreground underline underline-offset-2"
+								>
+									{t.editNotes.recurringLink}
+								</Link>
+							</>
+						)}
 					</p>
 				)}
 				{!editing && isRecurring && (

@@ -23,7 +23,10 @@ import {
 } from "@/hooks/use-expenses"
 import { useMonthPage } from "@/hooks/use-month-page"
 import { useMonthSort } from "@/hooks/use-month-sort"
-import { useRecurringExpense } from "@/hooks/use-recurring-expense"
+import {
+	isBillDeleted,
+	useRecurringExpense
+} from "@/hooks/use-recurring-expense"
 import { formatFullDate, formatMonthYear } from "@/lib/format-date"
 import { formatCad } from "@/lib/money"
 import {
@@ -80,14 +83,17 @@ function RecurringSection({ row }: { row: MonthRow }) {
 					orNone(started)
 				)}
 			</DetailsField>
-			<DetailsField label={t.viewRecurring}>
-				<Link
-					href={RECURRING_PATH}
-					className="rounded text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{translations.navigation.items.recurring}
-				</Link>
-			</DetailsField>
+			{/* A deleted bill has nothing to edit on the Recurring screen */}
+			{!isBillDeleted(bill.error) && (
+				<DetailsField label={t.viewRecurring}>
+					<Link
+						href={RECURRING_PATH}
+						className="rounded text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{translations.navigation.items.recurring}
+					</Link>
+				</DetailsField>
+			)}
 		</DetailsSection>
 	)
 }

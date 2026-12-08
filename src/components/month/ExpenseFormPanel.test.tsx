@@ -1196,4 +1196,20 @@ describe("editing an expense (M-17)", () => {
 		expect(within(note).getByRole("link")).toHaveAttribute("href", "/recurring")
 		expect(screen.queryByLabelText("Purchased")).not.toBeInTheDocument()
 	})
+
+	it("drops the link in the edit note when the bill was deleted", async () => {
+		vi.mocked(api.get).mockImplementation(((endpoint: string) =>
+			endpoint.startsWith("recurring-expenses/")
+				? Promise.reject(new ApiError("not found", 404))
+				: Promise.resolve(data[endpoint] ?? [])) as never)
+		setup({
+			expense: { ...saved, recurringExpenseId: "r1", purchasedAt: null }
+		})
+		await ready()
+		const note = screen.getByTestId("recurring-edit-note")
+		await vi.waitFor(() =>
+			expect(within(note).queryByRole("link")).not.toBeInTheDocument()
+		)
+		expect(note).toHaveTextContent("The bill itself stays as it is.")
+	})
 })
