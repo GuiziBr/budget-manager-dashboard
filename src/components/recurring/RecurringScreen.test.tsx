@@ -316,6 +316,56 @@ describe("RecurringScreen", () => {
 			expect(trigger).toBeInTheDocument()
 		})
 
+		it("hands the focus to the list when a refresh removes the bill", async () => {
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Netflix" })
+			])
+			const { wrapper, queryClient } = createQueryWrapper()
+			render(<RecurringScreen />, { wrapper })
+			await openDelete("Rent")
+			await screen.findByRole("dialog")
+			mockApi([bill({ id: "2", description: "Netflix" })])
+			await queryClient.invalidateQueries({ queryKey: ["recurring-expenses"] })
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+			await waitFor(() =>
+				expect(document.activeElement?.getAttribute("tabindex")).toBe("-1")
+			)
+		})
+
+		it("ignores a late answer from a closed dialog once another is open", async () => {
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Netflix" })
+			])
+			let resolveDelete: () => void = () => {}
+			const del = vi.spyOn(api, "delete").mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					resolveDelete = resolve
+				})
+			)
+			const { wrapper, queryClient } = createQueryWrapper()
+			render(<RecurringScreen />, { wrapper })
+			await openDelete("Rent")
+			await confirm()
+			// Rent leaves the list while its delete is pending, which closes its dialog
+			mockApi([bill({ id: "2", description: "Netflix" })])
+			await queryClient.invalidateQueries({ queryKey: ["recurring-expenses"] })
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+			await openDelete("Netflix")
+			expect(await screen.findByRole("dialog")).toBeInTheDocument()
+			resolveDelete()
+			await new Promise((resolve) => setTimeout(resolve, 50))
+
+			// Netflix's dialog stays open, idle, and nothing was sent for it
+			const dialog = screen.getByRole("dialog")
+			expect(
+				within(dialog).getByRole("button", { name: "Delete" })
+			).toBeEnabled()
+			expect(del).toHaveBeenCalledTimes(1)
+		})
+
 		it("sends nothing when cancelled, and works on a cancelled bill", async () => {
 			mockApi([
 				bill({ id: "1", description: "Netflix", cancelledAt: "2026-10-01" })

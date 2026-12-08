@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal"
 import { Button } from "@/components/ui/button"
@@ -64,7 +64,8 @@ export function RecurringScreen() {
 	const [editingId, setEditingId] = useState<string | null>(null)
 	const [cancellingId, setCancellingId] = useState<string | null>(null)
 	const [deletingId, setDeletingId] = useState<string | null>(null)
-	const [deletePending, setDeletePending] = useState(false)
+	// The bill whose DELETE is in flight, so a late answer never touches another dialog
+	const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
 	const remove = useDeleteRecurringExpense()
 	const openerRef = useRef<HTMLElement | null>(null)
 	// Where the focus lands when the deleted row's menu button is gone
@@ -93,11 +94,21 @@ export function RecurringScreen() {
 		setDeletingId(null)
 		restoreFocus()
 	}
+	// The newest dialog, readable from a request that finishes later
+	const deletingIdRef = useRef(deletingId)
+	deletingIdRef.current = deletingId
+	// A refresh can remove the bill while its dialog is open: close it and hand the focus back
+	useEffect(() => {
+		if (deletingId !== null && deleting === null) {
+			setDeletingId(null)
+			restoreFocus()
+		}
+	}, [deletingId, deleting])
 	const confirmDelete = async () => {
 		if (!deleting) return
 		const { id } = deleting.bill
 		const { description } = deleting
-		setDeletePending(true)
+		setPendingDeleteId(id)
 		try {
 			await remove.mutateAsync(id)
 			toast.success(
@@ -112,8 +123,9 @@ export function RecurringScreen() {
 			if (described.kind === "alreadyDeleted") await bills.refetch()
 			else toast.error(described.message)
 		} finally {
-			setDeletePending(false)
-			closeDelete()
+			setPendingDeleteId((current) => (current === id ? null : current))
+			// Another bill's dialog may be open by now: leave it alone
+			if (deletingIdRef.current === id) closeDelete()
 		}
 	}
 	const actions = {
@@ -215,7 +227,7 @@ export function RecurringScreen() {
 					"{description}",
 					() => deleting?.description ?? ""
 				)}
-				isPending={deletePending}
+				isPending={deleting !== null && pendingDeleteId === deleting.bill.id}
 			/>
 			<CancelBillDialog
 				open={cancelOpen}
