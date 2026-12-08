@@ -21,7 +21,7 @@ const monthNameFormatter = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC"
 })
 
-const monthIndex = ({ year, month }: Month) => year * 12 + (month - 1)
+export const monthIndex = ({ year, month }: Month) => year * 12 + (month - 1)
 
 const fromIndex = (index: number): Month => ({
 	year: Math.floor(index / 12),

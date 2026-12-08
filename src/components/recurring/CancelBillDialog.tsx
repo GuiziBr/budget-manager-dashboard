@@ -21,7 +21,7 @@ import {
 	useUpdateRecurringExpense
 } from "@/hooks/use-recurring-expense"
 import { describeApiError } from "@/lib/api-error-message"
-import { currentMonth, monthLabel } from "@/lib/month"
+import { currentMonth, monthIndex, monthLabel } from "@/lib/month"
 import {
 	buildCancelInput,
 	cancelMonthOptions,
@@ -101,6 +101,16 @@ export function CancelBillDialog({
 	)
 }
 
+/**
+ * The select's months at `now`. The bill's stored end month is offered only while it is
+ * the current month or later: once it is past, the API refuses it (400).
+ */
+function optionsAt(bill: BillRow["bill"], now: Date) {
+	const last = currentLastMonth(bill)
+	const expired = last && monthIndex(last) < monthIndex(currentMonth(now))
+	return cancelMonthOptions(now, expired ? null : last)
+}
+
 function CancelForm({
 	row,
 	onClose,
@@ -126,7 +136,7 @@ function CancelForm({
 		return (match || options[0]).value
 	})
 
-	const options = cancelMonthOptions(now, currentLastMonth(bill))
+	const options = optionsAt(bill, now)
 	const chosen = options.find((o) => o.value === selected) ?? options[0]
 	const isPending = update.isPending
 
@@ -159,7 +169,7 @@ function CancelForm({
 					currentMonth(fresh).year !== currentMonth(now).year
 				) {
 					setNow(fresh)
-					const next = cancelMonthOptions(fresh, currentLastMonth(bill))
+					const next = optionsAt(bill, fresh)
 					if (!next.some((o) => o.value === selected))
 						setSelected(next[0].value)
 				}

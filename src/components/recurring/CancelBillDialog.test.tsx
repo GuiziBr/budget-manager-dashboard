@@ -186,4 +186,19 @@ describe("CancelBillDialog", () => {
 			screen.queryByRole("option", { name: "November 2026" })
 		).not.toBeInTheDocument()
 	})
+
+	it("drops an expired end month and resets to the current month after a rollover", async () => {
+		const { patch } = setup({ cancelledAt: "2026-11-01" })
+		expect(select()).toHaveTextContent("November 2026")
+		patch.mockImplementation(async () => {
+			vi.setSystemTime(new Date("2026-12-01T00:00:01Z"))
+			throw new ApiError("date", 400)
+		})
+		await confirm()
+		await waitFor(() => expect(select()).toHaveTextContent("December 2026"))
+		await userEvent.click(select())
+		expect(
+			screen.queryByRole("option", { name: "November 2026" })
+		).not.toBeInTheDocument()
+	})
 })
