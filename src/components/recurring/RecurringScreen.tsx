@@ -1,16 +1,21 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { translations } from "@/constants/translations"
 import { useBanks } from "@/hooks/use-banks"
 import { useCategories } from "@/hooks/use-categories"
 import { usePaymentTypes } from "@/hooks/use-payment-types"
-import { useRecurringExpenses } from "@/hooks/use-recurring-expense"
+import {
+	useDeleteRecurringExpense,
+	useRecurringExpenses
+} from "@/hooks/use-recurring-expense"
 import { useStores } from "@/hooks/use-stores"
-import { getApiErrorMessage } from "@/lib/api-error-message"
+import { describeApiError, getApiErrorMessage } from "@/lib/api-error-message"
 import { currentMonth, formatMonth } from "@/lib/month"
 import { ADD_RECURRING_HREF } from "@/lib/navigation"
 import {
@@ -69,7 +74,13 @@ export function RecurringScreen() {
 
 	const [editingId, setEditingId] = useState<string | null>(null)
 	const [cancellingId, setCancellingId] = useState<string | null>(null)
+	const [deletingId, setDeletingId] = useState<string | null>(null)
+	// The bill whose DELETE is in flight, so a late answer never touches another dialog
+	const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+	const remove = useDeleteRecurringExpense()
 	const openerRef = useRef<HTMLElement | null>(null)
+	// Where the focus lands when the deleted row's menu button is gone
+	const listRef = useRef<HTMLDivElement>(null)
 	const allRows = [...(sections?.active ?? []), ...(sections?.cancelled ?? [])]
 	// Looked up by id so each overlay follows refreshes, and closes if its bill leaves the list
 	const findRow = (id: string | null) =>
@@ -83,6 +94,51 @@ export function RecurringScreen() {
 		setEditingId((current) => (current === editingId ? null : current))
 	const closeCancelling = () =>
 		setCancellingId((current) => (current === cancellingId ? null : current))
+	const deleting = findRow(deletingId)
+	// The dialog has no trigger of its own, so hand the focus back by hand
+	const restoreFocus = () =>
+		setTimeout(() => {
+			const opener = openerRef.current
+			;(opener?.isConnected ? opener : listRef.current)?.focus()
+		}, 0)
+	const closeDelete = () => {
+		setDeletingId(null)
+		restoreFocus()
+	}
+	// The newest dialog, readable from a request that finishes later
+	const deletingIdRef = useRef(deletingId)
+	deletingIdRef.current = deletingId
+	// A refresh can remove the bill while its dialog is open: close it and hand the focus back
+	useEffect(() => {
+		if (deletingId !== null && deleting === null) {
+			setDeletingId(null)
+			restoreFocus()
+		}
+	}, [deletingId, deleting])
+	const confirmDelete = async () => {
+		if (!deleting) return
+		const { id } = deleting.bill
+		const { description } = deleting
+		setPendingDeleteId(id)
+		try {
+			await remove.mutateAsync(id)
+			toast.success(
+				translations.recurring.deleteDialog.deleted.replace(
+					"{description}",
+					() => description
+				)
+			)
+		} catch (error) {
+			const described = describeApiError(error, { action: "deleteRecurring" })
+			// Already gone counts as deleted: refresh quietly. Anything else says why
+			if (described.kind === "alreadyDeleted") await bills.refetch()
+			else toast.error(described.message)
+		} finally {
+			setPendingDeleteId((current) => (current === id ? null : current))
+			// Another bill's dialog may be open by now: leave it alone
+			if (deletingIdRef.current === id) closeDelete()
+		}
+	}
 	const actions = {
 		onEdit: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
@@ -91,6 +147,10 @@ export function RecurringScreen() {
 		onCancel: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
 			setCancellingId(row.bill.id)
+		},
+		onDelete: (row: BillRow, opener: HTMLElement | null) => {
+			openerRef.current = opener
+			setDeletingId(row.bill.id)
 		}
 	}
 
@@ -159,12 +219,25 @@ export function RecurringScreen() {
 				{/* The empty state has its own button */}
 				{!isEmpty && <AddBillButton />}
 			</header>
-			{body}
+			<div ref={listRef} tabIndex={-1} className="outline-none">
+				{body}
+			</div>
 			<BillFormPanel
 				open={editing !== null}
 				onClose={closeEditing}
 				row={editing}
 				returnFocusRef={openerRef}
+			/>
+			<ConfirmDeleteModal
+				isOpen={deleting !== null}
+				onClose={closeDelete}
+				onConfirm={confirmDelete}
+				title={t.deleteDialog.title}
+				description={t.deleteDialog.confirm.replace(
+					"{description}",
+					() => deleting?.description ?? ""
+				)}
+				isPending={deleting !== null && pendingDeleteId === deleting.bill.id}
 			/>
 			<CancelBillDialog
 				open={cancelOpen}

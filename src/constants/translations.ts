@@ -555,6 +555,12 @@ export const translations = {
 			confirm: "Cancel bill",
 			willEnd: "{description} will end after {month}",
 			cancelled: "{description} cancelled"
+		},
+		deleteDialog: {
+			title: "Delete recurring bill",
+			confirm:
+				"Are you sure you want to delete the recurring bill {description}? Months that already have this bill keep their rows.",
+			deleted: "{description} deleted"
 		}
 	},
 	errors: {
