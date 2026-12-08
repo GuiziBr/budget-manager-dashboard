@@ -42,7 +42,7 @@ export function useRecurringExpenses() {
 }
 
 /**
- * Edits a bill or cancels it (`cancelledAt`). A new starting count changes the
+ * Edits a bill, cancels it (`cancelledAt` date) or reactivates it (`cancelledAt: null`). A new starting count changes the
  * `monthsRunning` of rows already generated, so it also refreshes the expenses.
  */
 export function useUpdateRecurringExpense() {

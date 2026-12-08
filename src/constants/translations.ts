@@ -515,6 +515,7 @@ export const translations = {
 			edit: "Edit",
 			cancel: "Cancel bill",
 			changeEnd: "Change end month",
+			reactivate: "Reactivate",
 			delete: "Delete"
 		},
 		form: {
@@ -555,6 +556,14 @@ export const translations = {
 			confirm: "Cancel bill",
 			willEnd: "{description} will end after {month}",
 			cancelled: "{description} cancelled"
+		},
+		reactivateDialog: {
+			title: "Reactivate {description}?",
+			description:
+				"{description} will be added to the months you open from now on. Months already open aren't changed.",
+			keep: "Keep as is",
+			confirm: "Reactivate",
+			reactivated: "{description} reactivated"
 		},
 		deleteDialog: {
 			title: "Delete recurring bill",
