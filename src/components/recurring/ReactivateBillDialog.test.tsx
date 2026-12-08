@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ApiError, api } from "@/lib/api"
 import { type BillLookups, billRow } from "@/lib/recurring-rows"
@@ -40,7 +41,9 @@ const netflix = billRow(
 	NOW
 )
 
-function setup() {
+function setup(
+	extra: Partial<Parameters<typeof ReactivateBillDialog>[0]> = {}
+) {
 	const patch = vi.spyOn(api, "patch").mockResolvedValue({})
 	const onClose = vi.fn()
 	const { wrapper, queryClient } = createQueryWrapper()
@@ -116,5 +119,39 @@ describe("ReactivateBillDialog", () => {
 		)
 		expect(onClose).not.toHaveBeenCalled()
 		expect(screen.getByText("Reactivate Netflix?")).toBeInTheDocument()
+	})
+
+	it("keeps the confirm button named while the request is pending", async () => {
+		const { patch } = setup()
+		patch.mockReturnValue(new Promise(() => undefined))
+		await confirm()
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Reactivate" })).toBeDisabled()
+		)
+	})
+
+	it("hands the focus to the fallback when the opener is gone", async () => {
+		// Never attached, like a menu button unmounted when the row moved sections
+		const opener = document.createElement("button")
+		const fallback = document.createElement("div")
+		fallback.tabIndex = -1
+		document.body.append(fallback)
+		const { wrapper } = createQueryWrapper()
+		function Harness() {
+			const [open, setOpen] = useState(true)
+			return (
+				<ReactivateBillDialog
+					open={open}
+					onClose={() => setOpen(false)}
+					row={netflix}
+					returnFocusRef={{ current: opener }}
+					fallbackFocusRef={{ current: fallback }}
+				/>
+			)
+		}
+		render(<Harness />, { wrapper })
+		await userEvent.click(screen.getByRole("button", { name: "Keep as is" }))
+		await waitFor(() => expect(fallback).toHaveFocus())
+		fallback.remove()
 	})
 })

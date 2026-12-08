@@ -100,6 +100,10 @@ export function RecurringScreen() {
 	// Closes if a refresh makes the bill active, deleted, or blocked by a deleted lookup
 	const reactivating = findRow(reactivatingId)
 	const reactivateOpen = reactivating !== null && canReactivate(reactivating)
+	// Forget the bill once it can't be reactivated, so a later refresh can't reopen the dialog
+	useEffect(() => {
+		if (reactivatingId !== null && !reactivateOpen) setReactivatingId(null)
+	}, [reactivatingId, reactivateOpen])
 	const closeReactivating = () =>
 		setReactivatingId((current) =>
 			current === reactivatingId ? null : current
@@ -264,6 +268,7 @@ export function RecurringScreen() {
 				onClose={closeReactivating}
 				row={reactivating}
 				returnFocusRef={openerRef}
+				fallbackFocusRef={listRef}
 			/>
 		</main>
 	)

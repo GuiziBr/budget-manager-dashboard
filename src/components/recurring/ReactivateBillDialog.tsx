@@ -34,6 +34,8 @@ interface ReactivateBillDialogProps {
 	/** The ending or cancelled bill being brought back. */
 	row: BillRow | null
 	returnFocusRef?: RefObject<HTMLElement | null>
+	/** Takes the focus when the opener is gone, as when the bill's row moves to Active. */
+	fallbackFocusRef?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -44,7 +46,8 @@ export function ReactivateBillDialog({
 	open,
 	onClose,
 	row,
-	returnFocusRef
+	returnFocusRef,
+	fallbackFocusRef
 }: ReactivateBillDialogProps) {
 	const queryClient = useQueryClient()
 	const update = useUpdateRecurringExpense()
@@ -97,9 +100,12 @@ export function ReactivateBillDialog({
 				className="sm:max-w-[425px]"
 				onCloseAutoFocus={(event) => {
 					const opener = returnFocusRef?.current
-					if (opener?.isConnected) {
+					const target = opener?.isConnected
+						? opener
+						: fallbackFocusRef?.current
+					if (target?.isConnected) {
 						event.preventDefault()
-						opener.focus()
+						target.focus()
 					}
 				}}
 			>
@@ -120,7 +126,12 @@ export function ReactivateBillDialog({
 					>
 						{t.keep}
 					</Button>
-					<Button type="button" onClick={confirm} disabled={isPending}>
+					<Button
+						type="button"
+						onClick={confirm}
+						disabled={isPending}
+						aria-label={t.confirm}
+					>
 						{isPending ? (
 							<Loader2 className="size-4 animate-spin" />
 						) : (
