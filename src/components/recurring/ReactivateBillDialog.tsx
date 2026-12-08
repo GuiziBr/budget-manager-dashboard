@@ -14,10 +14,14 @@ import {
 	DialogTitle
 } from "@/components/ui/dialog"
 import { translations } from "@/constants/translations"
+import { BANKS_QUERY_KEY } from "@/hooks/use-banks"
+import { CATEGORIES_QUERY_KEY } from "@/hooks/use-categories"
+import { PAYMENT_TYPES_QUERY_KEY } from "@/hooks/use-payment-types"
 import {
 	RECURRING_EXPENSES_QUERY_KEY,
 	useUpdateRecurringExpense
 } from "@/hooks/use-recurring-expense"
+import { STORES_QUERY_KEY } from "@/hooks/use-stores"
 import { describeApiError } from "@/lib/api-error-message"
 import { buildReactivateInput } from "@/lib/recurring-form"
 import type { BillRow } from "@/lib/recurring-rows"
@@ -62,11 +66,18 @@ export function ReactivateBillDialog({
 				action: "reactivateRecurring"
 			})
 			toast.error(described.message)
-			// The bill or something it uses was deleted: the list is out of date
+			// The bill or something it uses was deleted. Refresh the lookups too: a cached
+			// list that still has the deleted record would keep offering Reactivate
 			if (described.kind === "reactivateBlocked") {
-				await queryClient
-					.invalidateQueries({ queryKey: RECURRING_EXPENSES_QUERY_KEY })
-					.catch(() => undefined)
+				await Promise.all(
+					[
+						RECURRING_EXPENSES_QUERY_KEY,
+						CATEGORIES_QUERY_KEY,
+						PAYMENT_TYPES_QUERY_KEY,
+						BANKS_QUERY_KEY,
+						STORES_QUERY_KEY
+					].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+				).catch(() => undefined)
 				onClose()
 			}
 			return

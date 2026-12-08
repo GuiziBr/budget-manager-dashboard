@@ -93,7 +93,15 @@ describe("ReactivateBillDialog", () => {
 		expect(toast.error).toHaveBeenCalledWith(
 			"This bill can't be reactivated. It, or its category, payment type, bank or store, was deleted."
 		)
-		expect(invalidate).toHaveBeenCalled()
+		for (const queryKey of [
+			["recurring-expenses"],
+			["categories"],
+			["payment-types"],
+			["banks"],
+			["stores"]
+		]) {
+			expect(invalidate).toHaveBeenCalledWith({ queryKey })
+		}
 		expect(toast.success).not.toHaveBeenCalled()
 	})
 
