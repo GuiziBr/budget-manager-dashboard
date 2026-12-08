@@ -25,7 +25,7 @@ Feature IDs keep the numbering of [todo.md](todo.md) (R-01 to R-10).
 | R-04 | "Months already paid" starting count: editable on the bill, and a field on the Month screen's recurring expense form | Should | Ready |
 | R-05 | Edit a bill's description, amount and months already paid; applies to months opened afterwards only | Must | Ready |
 | R-06 | Cancel a bill: choose the last month it appears in (current month or later) | Must | Ready |
-| R-07 | Reactivate a cancelled bill | Should | Gap (BE-2) |
+| R-07 | Reactivate a cancelled or ending bill | Should | Ready |
 | R-08 | Delete a bill (also cancels it; rows already generated stay) | Must | Ready |
 | R-09 | Add a recurring bill: opens the Month screen's expense form (M-16) on the current month | Should | Ready |
 | R-10 | Empty, loading and error states | Must | Ready |
@@ -117,7 +117,7 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 1. **Cancel bill** in the row menu opens a dialog: "Cancel {description}?" with a select, **Last month it appears in**, listing the current month and the next 11, the current month chosen by default. The API has no upper limit on the date, so an ending bill whose last month is beyond those 12 gets that month added to the list, and starts on it. Below it: "It won't be added to any month after {Month}. Months that are already open keep their rows: delete them from the Month screen if you don't want them."
 2. **Cancel bill** (the confirm button, destructive style) sends `cancelledAt` as the first day of the chosen month. **Keep bill** closes the dialog.
 3. On success the dialog closes, the bill moves to Cancelled once its last month is past (until then it stays under Active with "Ends {Month}"), and a toast says "{Description} will end after {Month}", or "{Description} cancelled" when the last month is the current one.
-4. The action isn't offered on a bill that is already cancelled. On an ending bill it reads **Change end month** and the select starts on the current last month. A bill can't be set back to active in this version (R-07).
+4. The action isn't offered on a bill that is already cancelled. On an ending bill it reads **Change end month** and the select starts on the current last month. A cancelled or ending bill can be brought back with **Reactivate** (R-07).
 
 **Rules**
 - The backend refuses a date before the first day of the current UTC month (400), so the select starts at the current month.
@@ -138,9 +138,32 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 - *Given* a bill ending in December 2028 and it is November 2026, *when* I open the dialog, *then* December 2028 is in the list and selected.
 - *Given* December is already open, *when* I cancel Netflix with last month November, *then* the dialog warns that December keeps its row, and it does.
 
-### Reactivate (R-07) — blocked
+### Reactivate (R-07)
 
-The software specification says `cancelledAt` can be cleared to bring a bill back. The API rejects it today (`cancelledAt` can't be set back to `null`, BE-2). Until the backend allows it, the screen has no Reactivate action and the cancel dialog doesn't offer "Keep running". When BE-2 lands: **Reactivate** in the menu of ending and cancelled bills, a confirmation, and `cancelledAt: null`. A bill cancelled long ago would only start producing rows again in months opened from then on.
+*As the budget owner, I want to bring back a bill I cancelled, or one that was set to end, so it keeps appearing in the months I open.*
+
+**How it works**
+1. **Reactivate** in the row menu of an ending or cancelled bill opens a confirmation: "Reactivate {description}?" and "{Description} will be added to the months you open from now on. Months already open aren't changed."
+2. **Reactivate** (the confirm button, default style) sends `cancelledAt: null`. **Keep as is** closes the dialog without a request.
+3. On success the dialog closes, the bill moves to Active (an ending bill loses its "Ends {Month}" badge) and a toast says "{Description} reactivated".
+
+**Rules**
+- Not offered on an active bill, which has nothing to bring back.
+- Not offered when the bill's category, payment type, bank or store was deleted (shown as "(deleted)"): the backend refuses it with a 404.
+- Months already open aren't changed, and no row is added to them. The bill appears in any month opened afterwards whose month is on or after its start month, including past months that were never opened.
+
+**When something goes wrong**
+
+| Situation | What you see |
+|---|---|
+| The backend refuses it (404: the bill, or something it uses, was deleted meanwhile) | "This bill can't be reactivated. It, or its category, payment type, bank or store, was deleted." The dialog closes and the list refreshes |
+| Anything else | "Couldn't reactivate the bill. Try again." The dialog stays open |
+
+**Acceptance criteria**
+- *Given* Netflix cancelled in September, *when* I reactivate it, *then* it moves to Active, and the next month I open has a Netflix row.
+- *Given* Netflix ending in December, *when* I reactivate it, *then* the "Ends December" badge is gone and it stays under Active.
+- *Given* a cancelled bill whose store was deleted, *when* I open its menu, *then* Reactivate isn't offered.
+- *Given* the confirmation is open, *when* I choose Keep as is or press Escape, *then* no request is sent and the focus returns to the row's menu button.
 
 ### Delete (R-08)
 
@@ -209,7 +232,7 @@ The software specification says `cancelledAt` can be cleared to bring a bill bac
 
 | ID | Item | Effect on this screen |
 |---|---|---|
-| BE-2 | `cancelledAt` can't be set back to `null` | R-07 is blocked. Tracked in [todo.md](todo.md) §2.4 |
+| BE-2 | **Resolved 2026-12-08.** `cancelledAt` can be set back to `null` (the API also answers 404 for a bill whose category, payment type, bank or store was deleted) | R-07 is built. Tracked in [todo.md](todo.md) §2.4 |
 | G-16 | The recurring resource returns ids only: no nested `{ id, name }` for category, payment type, bank or store (expenses have them), and no `monthsRunning` | The screen resolves names from the lookup lists and shows "(deleted)" when an id isn't there (a deleted lookup can still be on a cancelled bill). It computes months running itself, with the backend's definition. Suggested fix: return the nested objects and `monthsRunning` on templates, like on expenses |
 | Q-1 | **Resolved 2026-11-26** (RC-00, read from the backend code and confirmed against the live API). `cancelledAt` is the first day of the last month the bill appears in: `findActiveForPeriod` copies a template when `cancelledAt` is empty or `>=` the first day (UTC) of the month, so `2026-11-01` appears in November and not December, and `2026-12-01` still appears in December. `PATCH` accepts any date on or after the first day of the current UTC month, so the current month is a valid choice. Live: `2026-10-31` returned 400, `2026-11-01` returned 200; a bill with `cancelledAt` `2027-06-01` got a row in June 2027 and none in July 2027 | None: the dialog, the toast and the badge keep the "last month it appears in" wording. The dashboard always sends `YYYY-MM-01` |
 | Q-2 | **Resolved 2026-11-26** (RC-00, read from the backend code and confirmed against the live API). Yes: expenses store no count. `monthsRunning` is computed on every read from the template (`monthsAlreadyPaid + months since start + 1`), so a `PATCH` with `monthsAlreadyPaid` changes it on existing rows. Live: `monthsRunning` went from 1 to 6 on an existing row after `monthsAlreadyPaid: 5` | None: keep the "Months already paid" line in the Edit rules and the expenses invalidation |
