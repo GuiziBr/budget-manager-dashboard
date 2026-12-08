@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -11,6 +12,7 @@ import { useRecurringExpenses } from "@/hooks/use-recurring-expense"
 import { useStores } from "@/hooks/use-stores"
 import { getApiErrorMessage } from "@/lib/api-error-message"
 import { currentMonth, formatMonth } from "@/lib/month"
+import { ADD_RECURRING_HREF } from "@/lib/navigation"
 import {
 	type BillLookups,
 	type BillRow,
@@ -25,6 +27,15 @@ const t = translations.recurring
 
 const names = (items: { id: string; name: string }[]) =>
 	new Map(items.map((item) => [item.id, item.name]))
+
+// A bill is created by the Month screen's form, so Add goes there
+function AddBillButton() {
+	return (
+		<Button asChild>
+			<Link href={ADD_RECURRING_HREF}>{t.addBill}</Link>
+		</Button>
+	)
+}
 
 export function RecurringScreen() {
 	const bills = useRecurringExpenses()
@@ -123,8 +134,7 @@ export function RecurringScreen() {
 		body = (
 			<div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card px-4 py-12 text-center">
 				<p className="text-muted-foreground">{t.empty}</p>
-				{/* Wired up in RC-09 */}
-				<Button>{t.addBill}</Button>
+				<AddBillButton />
 			</div>
 		)
 	} else {
@@ -146,8 +156,8 @@ export function RecurringScreen() {
 						{t.title}
 					</h1>
 				</div>
-				{/* Wired up in RC-09; the empty state has its own button */}
-				{!isEmpty && <Button>{t.addBill}</Button>}
+				{/* The empty state has its own button */}
+				{!isEmpty && <AddBillButton />}
 			</header>
 			{body}
 			<BillFormPanel

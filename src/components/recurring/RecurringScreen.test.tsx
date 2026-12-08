@@ -68,9 +68,9 @@ describe("RecurringScreen", () => {
 		expect(
 			await screen.findByText(/No recurring bills yet/)
 		).toBeInTheDocument()
-		expect(
-			screen.getAllByRole("button", { name: "Add recurring bill" })
-		).toHaveLength(1)
+		const add = screen.getAllByRole("link", { name: "Add recurring bill" })
+		expect(add).toHaveLength(1)
+		expect(add[0]).toHaveAttribute("href", "/month?add=recurring")
 	})
 
 	it("shows an error with a retry", async () => {
@@ -95,6 +95,15 @@ describe("RecurringScreen", () => {
 		expect(rent).toHaveTextContent("Month 11 · since Jan 2026")
 		expect(rent).toHaveTextContent("$1,500.00")
 		expect(netflix).toHaveTextContent("Ends December")
+	})
+
+	it("has an Add button in the header that opens the Month form on Recurring", async () => {
+		mockApi([bill({ id: "1", description: "Rent" })])
+		setup()
+		await screen.findByRole("list", { name: "Active" })
+		expect(
+			screen.getByRole("link", { name: "Add recurring bill" })
+		).toHaveAttribute("href", "/month?add=recurring")
 	})
 
 	it("shows (deleted) for a lookup that is gone", async () => {
