@@ -541,6 +541,20 @@ export const translations = {
 			validation: {
 				monthsAlreadyPaid: "Enter a whole number, 0 or more."
 			}
+		},
+		cancelDialog: {
+			title: "Cancel {description}?",
+			changeEndTitle: "Change end month of {description}?",
+			description: "Choose the last month {description} appears in.",
+			monthLabel: "Last month it appears in",
+			explanation:
+				"It won't be added to any month after {month}. Months that are already open keep their rows: delete them from the Month screen if you don't want them.",
+			openMonthsOne: "{months} is already open, so it keeps its row.",
+			openMonthsMany: "{months} are already open, so they keep their rows.",
+			keep: "Keep bill",
+			confirm: "Cancel bill",
+			willEnd: "{description} will end after {month}",
+			cancelled: "{description} cancelled"
 		}
 	},
 	errors: {

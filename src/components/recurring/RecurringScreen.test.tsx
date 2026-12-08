@@ -226,6 +226,24 @@ describe("RecurringScreen", () => {
 		)
 	})
 
+	describe("cancel dialog", () => {
+		it("opens the cancel dialog from the row menu and hands the focus back", async () => {
+			mockApi([bill({ id: "r", description: "Rent" })])
+			setup()
+			const trigger = await screen.findByRole("button", {
+				name: "Actions for Rent"
+			})
+			await userEvent.click(trigger)
+			await userEvent.click(
+				screen.getByRole("menuitem", { name: "Cancel bill" })
+			)
+			expect(await screen.findByText("Cancel Rent?")).toBeInTheDocument()
+			await userEvent.click(screen.getByRole("button", { name: "Keep bill" }))
+			await waitFor(() => expect(screen.queryByText("Cancel Rent?")).toBeNull())
+			expect(trigger).toHaveFocus()
+		})
+	})
+
 	describe("edit panel", () => {
 		const openEdit = async (name: string) => {
 			await userEvent.click(

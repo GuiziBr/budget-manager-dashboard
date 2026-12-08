@@ -4,7 +4,11 @@ import { parseWhole } from "@/lib/expense-form"
 import { checkMoney, formatMoneyInput, parseMoney } from "@/lib/money"
 import { currentMonth, formatMonth, type Month, monthLabel } from "@/lib/month"
 import { lastMonthOf } from "@/lib/recurring-rows"
-import type { RecurringExpense, UpdateRecurringExpenseInput } from "@/types"
+import type {
+	BudgetPeriod,
+	RecurringExpense,
+	UpdateRecurringExpenseInput
+} from "@/types"
 
 const t = translations.month.form.validation
 const tRecurring = translations.recurring.form.validation
@@ -129,4 +133,15 @@ export function buildCancelInput(month: Month): UpdateRecurringExpenseInput {
 /** The month an ending bill currently stops after, to preselect it; `null` while active. */
 export function currentLastMonth(bill: RecurringExpense): Month | null {
 	return lastMonthOf(bill)
+}
+
+/** The opened months after `month`, oldest first: they keep their row of a bill that ends at `month`. */
+export function openMonthsAfter(
+	periods: BudgetPeriod[],
+	month: Month
+): Month[] {
+	return periods
+		.map(({ year, month }): Month => ({ year, month }))
+		.filter((m) => monthIndex(m) > monthIndex(month))
+		.sort((a, b) => monthIndex(a) - monthIndex(b))
 }
