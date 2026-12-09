@@ -19,7 +19,7 @@ Feature IDs keep the numbering of [todo.md](todo.md) (R-01 to R-10).
 
 | ID | Feature | Priority | Status |
 |---|---|---|---|
-| R-01 | List recurring bills: description, amount, category, payment type, bank, store, start month | Must | Ready (see G-16) |
+| R-01 | List recurring bills: description, amount, category, payment type, bank, start month and months running (the store is in the edit panel) | Must | Ready (see G-16) |
 | R-02 | Show active and cancelled bills separately | Should | Ready |
 | R-03 | Months running for each bill ("Month 11") | Should | Ready |
 | R-04 | "Months already paid" starting count: editable on the bill, and a field on the Month screen's recurring expense form | Should | Ready |
