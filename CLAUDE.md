@@ -39,3 +39,33 @@ Follow `DESIGN_SYSTEM.md`. Use semantic tokens only (`bg-card`, `text-muted-fore
 ## Git
 
 Default branch is `development`; CI runs on pushes and PRs to it. Commits use conventional commit messages.
+
+## Pull requests
+
+Write every pull request description with this template (the `/pr-description` skill follows it too). Keep all six headings; write "None" under a section that doesn't apply.
+
+```markdown
+**Description:**
+
+A description or rationale behind the changes in this pull request.
+
+**What I did:**
+
+- A list of changes in this pull request.
+
+**Notes:**
+
+Additional notes for reviewers of this pull request.
+
+**Usage:**
+
+If new APIs are introduced for another developer to consume, provide example use cases here.
+
+**Checklist:**
+
+- [ ] I have performed a self-review of my code
+- [ ] I have added tests for my changes
+- [ ] All new and existing tests passed
+```
+
+Tick only the checklist items that are true; leave the self-review box for the author.
