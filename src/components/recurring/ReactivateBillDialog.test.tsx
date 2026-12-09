@@ -148,6 +148,25 @@ describe("ReactivateBillDialog", () => {
 		)
 	})
 
+	it("still closes when refreshing the lists fails after a 404", async () => {
+		const { patch, onClose, invalidate } = setup()
+		patch.mockRejectedValue(new ApiError("Not found", 404))
+		invalidate.mockRejectedValue(new Error("offline"))
+		await confirm()
+		await waitFor(() => expect(onClose).toHaveBeenCalled())
+	})
+
+	it("ignores Escape while the request is pending", async () => {
+		const { patch, onClose } = setup()
+		patch.mockReturnValue(new Promise(() => undefined))
+		await confirm()
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Reactivate" })).toBeDisabled()
+		)
+		await userEvent.keyboard("{Escape}")
+		expect(onClose).not.toHaveBeenCalled()
+	})
+
 	it("hands the focus to the fallback when the opener is gone", async () => {
 		// Never attached, like a menu button unmounted when the row moved sections
 		const opener = document.createElement("button")

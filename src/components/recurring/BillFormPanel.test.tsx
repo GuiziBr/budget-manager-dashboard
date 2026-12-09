@@ -134,6 +134,25 @@ describe("BillFormPanel", () => {
 		})
 	})
 
+	it("still closes when refreshing the list fails after a 404", async () => {
+		const { patch, onClose, invalidate } = setup()
+		patch.mockRejectedValue(new ApiError("nope", 404))
+		invalidate.mockRejectedValue(new Error("offline"))
+		await userEvent.type(description(), "2")
+		await save()
+		await waitFor(() => expect(onClose).toHaveBeenCalled())
+	})
+
+	it("ignores Escape while the request is pending", async () => {
+		const { patch, onClose } = setup()
+		patch.mockReturnValue(new Promise(() => undefined))
+		await userEvent.type(description(), "2")
+		await save()
+		await waitFor(() => expect(patch).toHaveBeenCalled())
+		await userEvent.keyboard("{Escape}")
+		expect(onClose).not.toHaveBeenCalled()
+	})
+
 	it("keeps the form and what was typed on another failure", async () => {
 		const { patch, onClose } = setup()
 		patch.mockRejectedValue(new ApiError("boom", 500))
