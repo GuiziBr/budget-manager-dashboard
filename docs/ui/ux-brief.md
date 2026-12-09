@@ -155,8 +155,8 @@ The detailed requirements for the Month screen now live in [`docs/specs/month-sc
 | Feature | Placeholder | Needed from backend |
 |---|---|---|
 | Envelope **Spent** | "—" with a "Spend data coming soon" tooltip; no progress bar; envelope summary shows "—" | Actual spend per envelope (from the external spend API) |
-| Recurring **months running** (e.g. Rent month 11 of the contract) | "Month —" next to the recurring icon | A count per recurring row |
-| Recurring **starting count** (months already paid before the app, e.g. a rent contract that began earlier) | A disabled "Months already paid" field on the recurring template form, with a "Coming soon" note | A field on the recurring template that the count starts from |
+| ~~Recurring **months running**~~ | Delivered 2026-11-03 (`monthsRunning` on expense rows); the row shows "Month N" | — |
+| ~~Recurring **starting count**~~ | Delivered 2026-11-03 (`monthsAlreadyPaid`); the field is live on the Recurring edit form and the Month screen's recurring form | — |
 | **Salary** flag | Uses `isSalary` on incomes | Already planned: backend returns which income is salary |
 
 ## 11. Constraints and deviations

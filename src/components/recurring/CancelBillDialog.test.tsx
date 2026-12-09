@@ -158,6 +158,23 @@ describe("CancelBillDialog", () => {
 		expect(invalidate).toHaveBeenCalled()
 	})
 
+	it("still closes when refreshing the list fails after a 404", async () => {
+		const { patch, onClose, invalidate } = setup()
+		patch.mockRejectedValue(new ApiError("Not found", 404))
+		invalidate.mockRejectedValue(new Error("offline"))
+		await confirm()
+		await waitFor(() => expect(onClose).toHaveBeenCalled())
+	})
+
+	it("ignores Escape while the request is pending", async () => {
+		const { patch, onClose } = setup()
+		patch.mockReturnValue(new Promise(() => undefined))
+		await confirm()
+		await waitFor(() => expect(patch).toHaveBeenCalled())
+		await userEvent.keyboard("{Escape}")
+		expect(onClose).not.toHaveBeenCalled()
+	})
+
 	it("stays open with the choice kept on any other failure", async () => {
 		const { patch, onClose } = setup()
 		patch.mockRejectedValue(new ApiError("boom", 500))

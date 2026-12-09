@@ -1,6 +1,6 @@
 # Recurring Screen — Functional Specification
 
-Status: draft 1 · Last updated: 2026-11-26
+Status: built · Last updated: 2026-12-08
 
 The Recurring screen is where the budget owner looks after the bills that repeat every month (rent, Netflix, Hydro): see what is set up, correct an amount, stop a bill that has ended, or remove one. It is used rarely, but it is the only place that changes a bill for the months still to come.
 
@@ -19,7 +19,7 @@ Feature IDs keep the numbering of [todo.md](todo.md) (R-01 to R-10).
 
 | ID | Feature | Priority | Status |
 |---|---|---|---|
-| R-01 | List recurring bills: description, amount, category, payment type, bank, store, start month | Must | Ready (see G-16) |
+| R-01 | List recurring bills: description, amount, category, payment type, bank, start month and months running (the store is in the edit panel) | Must | Ready (see G-16) |
 | R-02 | Show active and cancelled bills separately | Should | Ready |
 | R-03 | Months running for each bill ("Month 11") | Should | Ready |
 | R-04 | "Months already paid" starting count: editable on the bill, and a field on the Month screen's recurring expense form | Should | Ready |
@@ -59,11 +59,11 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 **How it works**
 1. The screen is one page at `/recurring`. The page title is **Recurring**. A header shows the heading, the count of active bills and the **Add recurring bill** button (R-09).
 2. Two cards, **Active** and **Cancelled**, each with its bills and a count. **Cancelled** is collapsed by default and remembers how it was left (`use-persisted-boolean`, like the Month screen's sections). It is hidden when there are no cancelled bills.
-3. On desktop each section is a table: Description, Amount, Category, Payment type, Store, Starts, Months running, and a row menu. The bank is shown under the payment type ("Credit card · Nubank"). An empty store or bank shows "—". Rows are sorted by description, ignoring case; headers don't sort and the lists aren't paginated (a household has tens of bills, not hundreds).
-4. On the phone each bill is a card with the description and amount on the first line, the category and payment type under it, and "Month 11" and the start month on the last line. The row menu button has a 44px touch target. The whole card isn't tappable.
+3. Each section is a list of rows, the same on desktop and phone (there are no column headers). A row has the description (with an "Ends {Month}" badge on an ending bill) and, under it, the category, payment type and bank joined by " · " (e.g. "Other · Credit Card · Costco"); then "Month 11 · since Jan 2026"; then the amount; then the row menu. On desktop these sit in four aligned columns; on the phone the months line goes under the details and the amount beside the description. The store isn't on the row: it is shown in the edit panel. A deleted lookup shows "(deleted)" in its place. Rows are sorted by description, ignoring case; the lists aren't paginated (a household has tens of bills, not hundreds).
+4. The row menu button has a 44px touch target. The whole row isn't clickable.
 5. **Months running** reads "Month 11". A bill with a starting count shows the total, not the part counted here.
-6. Amounts use the app's money format. The **Starts** column reads "Jan 2026".
-7. A bill whose category, payment type, bank or store was deleted afterwards shows "(deleted)" in that cell, because the API returns ids only (G-16).
+6. Amounts use the app's money format. The start month reads "Jan 2026".
+7. A bill whose category, payment type, bank or store was deleted afterwards shows "(deleted)" in its place (on the row, or in the edit panel for the store), because the API returns ids only (G-16).
 8. Loading shows skeleton rows. A failed load shows an inline error with **Retry**. No bills at all shows "No recurring bills yet. Add one from the Month screen" with the Add button.
 
 **Acceptance criteria**
@@ -71,7 +71,7 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 - *Given* Rent with `monthsAlreadyPaid: 10` started in January 2026, *then* in November 2026 it says "Month 21".
 - *Given* a bill cancelled in September 2026, *then* it is under Cancelled and not under Active, and its months running stop at September.
 - *Given* a bill ending in December 2026, *then* in November it is under Active with an "Ends December" badge.
-- *Given* a bill whose store was deleted, *then* the Store cell reads "(deleted)".
+- *Given* a bill whose store was deleted, *then* the edit panel's Store reads "(deleted)".
 
 ### Edit (R-04, R-05)
 
@@ -175,7 +175,7 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 
 **Rules**
 - A deleted bill can't be brought back from the app, and isn't listed under Cancelled (the backend no longer returns it). Cancel is the choice when the bill might matter later.
-- Rows already generated stay in their months. They stay recurring rows: their "Edit the bill on the Recurring screen" link then leads to a bill that no longer exists. Whether the Month screen should hide the link for those rows is open (Q-3).
+- Rows already generated stay in their months. They stay recurring rows: their "Edit the bill on the Recurring screen" link then leads to a bill that no longer exists. The Month screen hides the link when the bill answers 404 (Q-3, resolved).
 - There is no "in use" refusal.
 
 **When something goes wrong**
@@ -236,7 +236,7 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 | G-16 | The recurring resource returns ids only: no nested `{ id, name }` for category, payment type, bank or store (expenses have them), and no `monthsRunning` | The screen resolves names from the lookup lists and shows "(deleted)" when an id isn't there (a deleted lookup can still be on a cancelled bill). It computes months running itself, with the backend's definition. Suggested fix: return the nested objects and `monthsRunning` on templates, like on expenses |
 | Q-1 | **Resolved 2026-11-26** (RC-00, read from the backend code and confirmed against the live API). `cancelledAt` is the first day of the last month the bill appears in: `findActiveForPeriod` copies a template when `cancelledAt` is empty or `>=` the first day (UTC) of the month, so `2026-11-01` appears in November and not December, and `2026-12-01` still appears in December. `PATCH` accepts any date on or after the first day of the current UTC month, so the current month is a valid choice. Live: `2026-10-31` returned 400, `2026-11-01` returned 200; a bill with `cancelledAt` `2027-06-01` got a row in June 2027 and none in July 2027 | None: the dialog, the toast and the badge keep the "last month it appears in" wording. The dashboard always sends `YYYY-MM-01` |
 | Q-2 | **Resolved 2026-11-26** (RC-00, read from the backend code and confirmed against the live API). Yes: expenses store no count. `monthsRunning` is computed on every read from the template (`monthsAlreadyPaid + months since start + 1`), so a `PATCH` with `monthsAlreadyPaid` changes it on existing rows. Live: `monthsRunning` went from 1 to 6 on an existing row after `monthsAlreadyPaid: 5` | None: keep the "Months already paid" line in the Edit rules and the expenses invalidation |
-| Q-3 | After a bill is deleted, its rows still link to `/recurring`, which has nothing to edit for them. The Month screen's panel reads the bill through `useRecurringExpense`, so a 404 there is detectable | Proposal: the Month panel hides the link on a 404. Small change in `ExpenseDetailsPanel`; plan task RC-09 |
+| Q-3 | **Resolved 2026-12-08** (RC-09, 404 confirmed against the API). After a bill is deleted, its rows still link to `/recurring`, which has nothing to edit for them. The Month screen's panel reads the bill through `useRecurringExpense`, so a 404 there is detectable | Proposal: the Month panel hides the link on a 404. Small change in `ExpenseDetailsPanel`; plan task RC-09 |
 
 ## 7. Decisions to confirm
 

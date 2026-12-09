@@ -1,6 +1,6 @@
 # Recurring Screen — Implementation Plan
 
-Status: draft 1 · Last updated: 2026-11-26
+Status: built · Last updated: 2026-12-08
 
 Breaks the [Recurring screen spec](../specs/recurring-screen.md) into small tasks. Each task is one pull request to `development`, sized to be reviewed in one sitting. Task IDs start with **RC-** so they don't clash with the Month plan's T- numbers or the Management plan's ST- numbers.
 
@@ -108,7 +108,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 - **Goal:** `/recurring` shows the real bills, split into Active and Cancelled, with every state. No actions yet: the row menu has Edit, Cancel and Delete entries that do nothing until RC-06 to RC-08.
 - **Includes:**
   - replace `ComingSoon` in `src/app/(app)/recurring/page.tsx` with `RecurringScreen` (`src/components/recurring/`); header with the heading, the count of active bills and the **Add recurring bill** button (does nothing until RC-09);
-  - `BillList` used by both sections: a table on desktop (Description, Amount, Category, Payment type with the bank under it, Store, Starts, Months running, menu) and cards on the phone, built from `billRow`, with an "Ends {Month}" badge (`badge.tsx`) for ending bills and "(deleted)" cells;
+  - `BillList` used by both sections: a list of rows (description with the badge, category, payment type and bank, months running and start month, amount, menu; four aligned columns on desktop, stacked on the phone), built from `billRow`, with an "Ends {Month}" badge (`badge.tsx`) for ending bills and "(deleted)" cells;
   - the **Cancelled** section collapsed by default, remembered with `use-persisted-boolean`, hidden when empty;
   - skeleton rows while the bills or the four lookup lists load (names in skeleton until the lists arrive); an inline error with **Retry** when the bills fail to load; the empty state "No recurring bills yet. Add one from the Month screen" with the Add button;
   - the row menu with a 44px touch target on the phone, as in `LookupList`; the focus rules of the lookup row menu (the menu hands its button back so focus returns there).
@@ -165,6 +165,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 ### Phase 6 — Polish
 
 #### RC-11 Final pass
+- **Status: built (2026-12-08), apart from the checks listed as not done.** Docs aligned (spec, UX brief §10, Q-3 resolved), no unused translations found, branch tests added for the pending-Escape and failed-refresh paths, `src/lib/**` thresholds raised to 98/98/98/99 (the global ones have no whole-number room left: 97.58, 95.48, 96.76, 98.48). Browser pass against the real API with a throwaway bill (deleted afterwards with its rows): keyboard on the row menu (opens on Edit, End reaches Delete), the edit panel (focus on Description, Tab stays inside, Escape returns the focus to the row's menu button), the cancel dialog and its select (Escape closes the list first, then the dialog), the reactivate dialog, the delete modal (focus on Cancel) and the Cancelled section (Space toggles it, its body is `inert` while collapsed; collapsed by default). Loading, empty and error states in light and dark at 390px (device emulation) with no sideways scroll; the list in light and dark at 390px and the edit panel on desktop in dark. Acceptance criteria seen against the API: a bill added from `/month?add=recurring` with 10 already paid reads Month 11 and the `add` parameter is gone; editing the amount leaves the already-open rows at their own amount; cancelling for the current month toasts "cancelled", keeps the bill under Active with "Ends December" and warns that the open months keep their rows; reactivating drops the badge; deleting leaves the rows in their months. Not checked: a month opened after a reactivation (it would open a real month), a bill whose store was deleted, a bill ending in 2028, and the Month screen's link to a deleted bill (covered by RC-09). The desktop layout (rows without column headers) was reviewed and accepted on 2026-12-08, and the spec was changed to describe it.
 - **Includes:**
   - keyboard paths: the row menu, the edit panel with focus trap, Escape and focus return, the cancel dialog and its select, the delete modal, the collapsible Cancelled section;
   - the empty, loading and error states in light and dark at 390px, with nothing scrolling sideways;

@@ -29,7 +29,7 @@ Full spec: [recurring-screen.md](recurring-screen.md) (draft 1, 2026-11-26). Pla
 
 | ID | Feature | Priority | Status |
 |---|---|---|---|
-| R-01 | List recurring bills: description, amount, category, payment type, bank, store, start month | Must | Ready (G-16: names resolved from the lookups) |
+| R-01 | List recurring bills: description, amount, category, payment type, bank, start month and months running (the store is in the edit panel) | Must | Ready (G-16: names resolved from the lookups) |
 | R-02 | Show active and cancelled bills separately (filter or sections) | Should | Ready |
 | R-03 | Months running for each bill ("Month 11") | Should | Ready |
 | R-04 | "Months already paid" starting count on the bill form (`monthsAlreadyPaid`) | Should | Ready |
