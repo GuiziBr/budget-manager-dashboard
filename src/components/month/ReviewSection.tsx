@@ -91,7 +91,7 @@ export function ReviewSection({
 							<Button
 								type="button"
 								variant="outline"
-								className="max-md:h-11"
+								className="max-lg:h-11"
 								onClick={onRetry}
 							>
 								{translations.month.states.retry}

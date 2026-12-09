@@ -270,8 +270,8 @@ export function OpenMonthReview({
 										}
 										className={
 											invalid.has(bill.id) || failedIds.has(bill.id)
-												? "w-36 shrink-0 border-danger focus-within:border-danger max-md:h-11 sm:w-40"
-												: "w-36 shrink-0 max-md:h-11 sm:w-40"
+												? "w-36 shrink-0 border-danger focus-within:border-danger max-lg:h-11 sm:w-40"
+												: "w-36 shrink-0 max-lg:h-11 sm:w-40"
 										}
 									/>
 								</li>
@@ -288,7 +288,7 @@ export function OpenMonthReview({
 								<Button
 									type="button"
 									variant="outline"
-									className="max-md:h-11"
+									className="max-lg:h-11"
 									onClick={done}
 									disabled={saving}
 								>
@@ -414,7 +414,7 @@ export function OpenMonthReview({
 				<div className="flex shrink-0 flex-col gap-2 border-border border-t px-5 py-5">
 					<Button
 						type="button"
-						className="max-md:h-11"
+						className="max-lg:h-11"
 						onClick={done}
 						disabled={
 							saving ||
@@ -428,7 +428,7 @@ export function OpenMonthReview({
 					<Button
 						type="button"
 						variant="outline"
-						className="max-md:h-11"
+						className="max-lg:h-11"
 						onClick={onClose}
 						disabled={saving}
 					>

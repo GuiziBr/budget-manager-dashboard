@@ -42,7 +42,7 @@ Default branch is `development`; CI runs on pushes and PRs to it. Commits use co
 
 ## Pull requests
 
-Write every pull request description with this template (the `/pr-description` skill follows it too). Keep all six headings; write "None" under a section that doesn't apply.
+Write every pull request description with this template (the `/pr-description` skill follows it too). Keep all five headings; write "None" under a section that doesn't apply.
 
 ```markdown
 **Description:**

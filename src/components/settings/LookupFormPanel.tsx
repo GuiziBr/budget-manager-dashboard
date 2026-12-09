@@ -148,9 +148,9 @@ function LookupForm({
 				lookup,
 				name
 			})
-			// A field error shows under the field; repeating it in a toast would say it twice
+			// The field's own message is read by screen readers only (or shown on hover), so the toast is the visible one
 			if (described.field) setError("name", { message: described.message })
-			else toast.error(described.message)
+			toast.error(described.message)
 		}
 
 		const changes = buildUpdateLookupInput(lookup, values, item)

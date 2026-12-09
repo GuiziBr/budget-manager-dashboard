@@ -125,7 +125,7 @@ export function DetailsSheet({
 							<Button
 								variant="outline"
 								size="icon"
-								className="size-8 rounded-[10px] shadow-none max-md:size-11"
+								className="size-8 rounded-[10px] shadow-none max-lg:size-11"
 							>
 								<X className="size-4" aria-hidden="true" />
 								<span className="sr-only">

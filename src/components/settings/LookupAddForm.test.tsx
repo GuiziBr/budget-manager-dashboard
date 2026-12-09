@@ -79,8 +79,7 @@ describe("LookupAddForm", () => {
 		const { create, reload } = setup()
 		await type(" grocery ")
 		await save()
-		expect(await screen.findByText(/already exists/)).toBeInTheDocument()
-		expect(toast.error).not.toHaveBeenCalled()
+		await waitFor(() => expect(toast.error).toHaveBeenCalled())
 		expect(reload).toHaveBeenCalled()
 		expect(create).not.toHaveBeenCalled()
 	})
@@ -98,18 +97,16 @@ describe("LookupAddForm", () => {
 		})
 		await type("Grocery")
 		await save()
-		expect(await screen.findByText(/already exists/)).toBeInTheDocument()
-		expect(toast.error).not.toHaveBeenCalled()
+		await waitFor(() => expect(toast.error).toHaveBeenCalled())
 		expect(create).not.toHaveBeenCalled()
 	})
 
-	it("keeps what was typed and shows the message under the field when the server answers 409", async () => {
+	it("keeps what was typed and toasts when the server answers 409", async () => {
 		const { create } = setup({ items: [] })
 		create.mockRejectedValue(new ApiError("dup", 409))
 		await type("Hydro")
 		await save()
-		expect(await screen.findByText(/already exists/)).toBeInTheDocument()
-		expect(toast.error).not.toHaveBeenCalled()
+		await waitFor(() => expect(toast.error).toHaveBeenCalled())
 		expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Hydro")
 	})
 

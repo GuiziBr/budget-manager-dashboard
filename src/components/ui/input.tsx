@@ -20,8 +20,19 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 			onChange?.(e)
 		}
 
+		// A click on the frame (its padding, the icon) focuses the input, so the whole frame is the target
+		const inputRef = React.useRef<HTMLInputElement | null>(null)
+		const setRefs = (node: HTMLInputElement | null) => {
+			inputRef.current = node
+			if (typeof ref === "function") ref(node)
+			else if (ref) ref.current = node
+		}
+
 		return (
 			<div
+				onClick={(event) => {
+					if (event.target !== inputRef.current) inputRef.current?.focus()
+				}}
 				className={cn(
 					"flex h-10 w-full items-center rounded-lg border border-input bg-card px-3 text-sm text-foreground shadow-xs transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/30",
 					error && "border-danger text-danger",
@@ -32,7 +43,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 				<input
 					type={type}
 					className="flex-1 bg-transparent border-none p-0 h-full w-full text-foreground focus:outline-none focus:ring-0 placeholder:text-muted-foreground"
-					ref={ref}
+					ref={setRefs}
 					{...props}
 					onChange={isCurrency ? handleCurrencyChange : onChange}
 				/>

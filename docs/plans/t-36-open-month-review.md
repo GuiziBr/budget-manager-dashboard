@@ -120,7 +120,7 @@ Run after the component tests pass, with the dev server and the dev backend. Use
 **Functional**
 1. Open the unopened month, confirm the dialog, click Open. Network: one `POST /budget-periods` (201), then `GET /expenses?budgetPeriodId=…&limit=100` and `GET /budget-envelopes?…`. The review opens with the three sections matching the table and envelope card behind it.
 2. Edit a bill (for example Hydro 105.00 → 112.40) and click Done. Network: exactly one `PATCH /expenses/:id` with `{"amount":112.4}`; the table row shows `CAD 112.40`; the recurring bill's template (Recurring screen or `GET /recurring-expenses/:id`) is unchanged.
-3. Done with no edits sends no request and closes. Close with X, Escape and the dimmed page: no request, month keeps its generated rows and has no incomes.
+3. Done with no edits and no salary rows to copy (last month has no salary, or every copied row was removed) sends no request and closes. If last month has salaries, they are copied into the review and Done creates them even when unedited (T-37). Close with X, Escape and the dimmed page: no request, month keeps its generated rows and has no incomes.
 4. Installments: `n of N` is right and only the final payment has the Last payment tag.
 5. Failure paths: block one `PATCH` (network request blocking for that URL) and click Done. The review stays open, that row is marked failed, the section shows Retry, and Retry sends only that row. Block `GET /budget-envelopes` before opening: only the Envelopes section shows its error and Retry.
 6. Opening a month that already exists (create it in another tab first) toasts "{Month} is already open." and does **not** open the review.
@@ -136,7 +136,7 @@ Run after the component tests pass, with the dev server and the dev backend. Use
 
 Record what was checked, and what wasn't, in the task's **Status** line in the implementation plan, as earlier tasks do.
 
-**Result (2026-12-08):** steps 1 to 4, the single-row failure path of step 5, the Escape part of step 3 and the focus part of step 8 were run in Chrome against the real API; see T-36 in [month-screen-implementation.md](month-screen-implementation.md). Not run: the blocked `GET /budget-envelopes`, step 6 (a month that already exists), step 7 (switching month with the review open) and the dark theme at 390px.
+**Result (2026-12-08):** steps 1 to 4, the single-row failure path of step 5, the Escape part of step 3 (with two salary rows copied from last month; Done with no edits was not run, so the no-request case for a month without salaries is untested in the browser) and the focus part of step 8 were run in Chrome against the real API; see T-36 in [month-screen-implementation.md](month-screen-implementation.md). Not run: the blocked `GET /budget-envelopes`, step 6 (a month that already exists), step 7 (switching month with the review open) and the dark theme at 390px.
 
 ---
 
