@@ -43,10 +43,10 @@ export default defineConfig({
 				lines: 98,
 				// Pure logic is cheap to test, so hold it to a higher bar
 				"src/lib/**": {
-					statements: 95,
-					branches: 95,
-					functions: 95,
-					lines: 95
+					statements: 98,
+					branches: 98,
+					functions: 98,
+					lines: 99
 				}
 			}
 		}
