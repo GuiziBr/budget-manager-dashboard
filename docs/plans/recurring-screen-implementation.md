@@ -1,6 +1,6 @@
 # Recurring Screen — Implementation Plan
 
-Status: draft 1 · Last updated: 2026-11-26
+Status: built · Last updated: 2026-12-08
 
 Breaks the [Recurring screen spec](../specs/recurring-screen.md) into small tasks. Each task is one pull request to `development`, sized to be reviewed in one sitting. Task IDs start with **RC-** so they don't clash with the Month plan's T- numbers or the Management plan's ST- numbers.
 
@@ -165,6 +165,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 ### Phase 6 — Polish
 
 #### RC-11 Final pass
+- **Status: in progress (2026-12-08).** Done: docs aligned (spec, UX brief §10, Q-3 resolved), no unused translations found, branch tests added for the pending-Escape and failed-refresh paths, `src/lib/**` thresholds raised to 98/98/98/99 (the global ones have no whole-number room left: 97.58, 95.48, 96.76, 98.48). Not done yet: the browser pass (keyboard paths, light and dark, 390px, spec acceptance criteria against the real API).
 - **Includes:**
   - keyboard paths: the row menu, the edit panel with focus trap, Escape and focus return, the cancel dialog and its select, the delete modal, the collapsible Cancelled section;
   - the empty, loading and error states in light and dark at 390px, with nothing scrolling sideways;
