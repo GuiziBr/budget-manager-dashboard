@@ -399,6 +399,7 @@ export function MonthScreen() {
 	const incomeOpener = useRef<HTMLElement | null>(null)
 	const detailsOpener = useRef<HTMLElement | null>(null)
 	const formOpener = useRef<HTMLElement | null>(null)
+	const switcherRef = useRef<HTMLButtonElement | null>(null)
 	const [fabMenuOpen, setFabMenuOpen] = useState(false)
 	const { page, setPage } = useMonthPage()
 	// One panel at a time: the form replaces whatever else is open
@@ -511,10 +512,11 @@ export function MonthScreen() {
 	}
 
 	return (
-		<main className="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 pt-4 lg:h-full lg:px-5 lg:pt-6">
+		<div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 pt-4 lg:h-full lg:px-5 lg:pt-6">
 			<h1 className="sr-only">{translations.navigation.items.month}</h1>
 			{/* The phone has the floating button instead */}
 			<MonthHeader
+				switcherRef={switcherRef}
 				onDeleteMonth={
 					(state === "open" || state === "past") && period
 						? () => setDeletingMonth(true)
@@ -719,6 +721,7 @@ export function MonthScreen() {
 					key={reviewPeriodId}
 					periodId={reviewPeriodId}
 					month={month}
+					fallbackFocusRef={switcherRef}
 					// A save that finishes after a month change must not close a later review
 					onClose={() =>
 						setReviewPeriodId((current) =>
@@ -727,6 +730,6 @@ export function MonthScreen() {
 					}
 				/>
 			)}
-		</main>
+		</div>
 	)
 }

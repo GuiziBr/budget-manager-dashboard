@@ -65,8 +65,9 @@ export function LookupAddForm({
 			lookup,
 			name
 		})
+		// A field error shows under the field; repeating it in a toast would say it twice
 		if (described.field) setError("name", { message: described.message })
-		toast.error(described.message)
+		else toast.error(described.message)
 	}
 
 	const submit = handleSubmit(async (values) => {

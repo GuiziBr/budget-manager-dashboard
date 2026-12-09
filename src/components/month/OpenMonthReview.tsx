@@ -1,7 +1,7 @@
 "use client"
 
 import { DollarSign, Layers } from "lucide-react"
-import { useMemo, useRef, useState } from "react"
+import { type RefObject, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { DetailsSheet } from "@/components/DetailsSheet"
 import { ReviewSalarySection } from "@/components/month/ReviewSalarySection"
@@ -44,6 +44,8 @@ interface OpenMonthReviewProps {
 	onClose: () => void
 	periodId: Id
 	month: Month
+	/** Takes the focus on close: the review has no opener, the Open dialog is gone by then. */
+	fallbackFocusRef?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -55,7 +57,8 @@ interface OpenMonthReviewProps {
 export function OpenMonthReview({
 	onClose,
 	periodId,
-	month
+	month,
+	fallbackFocusRef
 }: OpenMonthReviewProps) {
 	const label = monthLabel(month)
 	const expenses = useReviewExpenses(periodId)
@@ -203,6 +206,7 @@ export function OpenMonthReview({
 			titleAside={
 				<span className="text-muted-foreground text-sm">{label}</span>
 			}
+			fallbackFocusRef={fallbackFocusRef}
 			titleClassName="text-xl"
 			separated
 			fullHeight
@@ -266,8 +270,8 @@ export function OpenMonthReview({
 										}
 										className={
 											invalid.has(bill.id) || failedIds.has(bill.id)
-												? "w-36 shrink-0 border-danger focus-within:border-danger sm:w-40"
-												: "w-36 shrink-0 sm:w-40"
+												? "w-36 shrink-0 border-danger focus-within:border-danger max-md:h-11 sm:w-40"
+												: "w-36 shrink-0 max-md:h-11 sm:w-40"
 										}
 									/>
 								</li>
@@ -284,6 +288,7 @@ export function OpenMonthReview({
 								<Button
 									type="button"
 									variant="outline"
+									className="max-md:h-11"
 									onClick={done}
 									disabled={saving}
 								>
@@ -409,6 +414,7 @@ export function OpenMonthReview({
 				<div className="flex shrink-0 flex-col gap-2 border-border border-t px-5 py-5">
 					<Button
 						type="button"
+						className="max-md:h-11"
 						onClick={done}
 						disabled={
 							saving ||
@@ -422,6 +428,7 @@ export function OpenMonthReview({
 					<Button
 						type="button"
 						variant="outline"
+						className="max-md:h-11"
 						onClick={onClose}
 						disabled={saving}
 					>

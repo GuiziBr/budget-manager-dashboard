@@ -6,7 +6,7 @@ import { SETTINGS_SECTIONS } from "@/lib/navigation"
 /** The list of sections: how the phone, which has no sidebar, reaches them. */
 export function SettingsIndex() {
 	return (
-		<main className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 lg:h-full">
+		<div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 lg:h-full">
 			<nav aria-label={translations.settings.sectionsLabel}>
 				<ul className="divide-y divide-border rounded-xl border border-border bg-card">
 					{SETTINGS_SECTIONS.map((section) => {
@@ -34,6 +34,6 @@ export function SettingsIndex() {
 					})}
 				</ul>
 			</nav>
-		</main>
+		</div>
 	)
 }

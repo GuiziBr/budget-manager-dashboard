@@ -227,7 +227,7 @@ export function RecurringScreen() {
 	}
 
 	return (
-		<main className="mx-auto flex max-w-[1120px] flex-col gap-4 px-4 pt-4 lg:h-full lg:px-5 lg:pt-6">
+		<div className="mx-auto flex max-w-[1120px] flex-col gap-4 px-4 pt-4 lg:h-full lg:px-5 lg:pt-6">
 			<header className="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h1 className="font-bold text-2xl text-foreground tracking-tight">
@@ -270,6 +270,6 @@ export function RecurringScreen() {
 				returnFocusRef={openerRef}
 				fallbackFocusRef={listRef}
 			/>
-		</main>
+		</div>
 	)
 }

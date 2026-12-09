@@ -193,10 +193,10 @@ describe("LookupFormPanel", () => {
 		const { update } = setup()
 		await retype(" grocery ")
 		await save()
-		await waitFor(() => expect(toast.error).toHaveBeenCalled())
-		expect(toast.error).toHaveBeenCalledWith(
-			"A category named 'grocery' already exists."
-		)
+		expect(
+			await screen.findByText("A category named 'grocery' already exists.")
+		).toBeInTheDocument()
+		expect(toast.error).not.toHaveBeenCalled()
 		expect(name()).toHaveAttribute("aria-invalid", "true")
 		expect(update).not.toHaveBeenCalled()
 	})
@@ -225,7 +225,7 @@ describe("LookupFormPanel", () => {
 		reload.mockRejectedValue(new Error("offline"))
 		await retype("Grocery")
 		await save()
-		await waitFor(() => expect(toast.error).toHaveBeenCalled())
+		expect(await screen.findByText(/already exists/)).toBeInTheDocument()
 		expect(update).not.toHaveBeenCalled()
 	})
 
@@ -234,11 +234,10 @@ describe("LookupFormPanel", () => {
 		update.mockRejectedValue(new ApiError("dup", 409))
 		await retype("Grocery")
 		await save()
-		await waitFor(() =>
-			expect(toast.error).toHaveBeenCalledWith(
-				"A category named 'Grocery' already exists."
-			)
-		)
+		expect(
+			await screen.findByText("A category named 'Grocery' already exists.")
+		).toBeInTheDocument()
+		expect(toast.error).not.toHaveBeenCalled()
 		expect(name()).toHaveValue("Grocery")
 		expect(name()).toHaveAttribute("aria-invalid", "true")
 		expect(onClose).not.toHaveBeenCalled()
