@@ -29,7 +29,7 @@ export function CollapseHeader({
 				aria-controls={controls}
 				onClick={onToggle}
 				className={cn(
-					"group flex w-full items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+					"group flex w-full items-center justify-between text-left max-lg:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 					className
 				)}
 			>

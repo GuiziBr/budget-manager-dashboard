@@ -7,6 +7,7 @@ import {
 	Ellipsis,
 	Trash2
 } from "lucide-react"
+import type { RefObject } from "react"
 import { AddMenu, type AddMenuActions } from "@/components/month/AddMenu"
 import { PastMonthPill } from "@/components/month/PastMonthPill"
 import { Button } from "@/components/ui/button"
@@ -27,11 +28,14 @@ export interface MonthHeaderActions extends AddMenuActions {
 	onDeleteMonth?: () => void
 	/** Why the month can't be deleted yet; the entry then shows it and does nothing. */
 	deleteMonthDisabledReason?: string
+	/** Receives the month switcher, so a panel with no opener can return the focus there. */
+	switcherRef?: RefObject<HTMLButtonElement | null>
 }
 
 export function MonthHeader({
 	onDeleteMonth,
 	deleteMonthDisabledReason,
+	switcherRef,
 	...actions
 }: MonthHeaderActions) {
 	const { month, periods, prev, next, select, state, canEdit } =
@@ -89,6 +93,7 @@ export function MonthHeader({
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button
+							ref={switcherRef}
 							variant="ghost"
 							className={`order-1 min-w-0 gap-1 px-0 lg:order-2 lg:mr-0 lg:flex-1 lg:gap-1.5 lg:px-1.5 ${state === "past" ? "" : "mr-auto"}`}
 							aria-label={t.switcherLabel.replace("{month}", monthLabel(month))}

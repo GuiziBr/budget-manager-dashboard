@@ -209,7 +209,7 @@ const SECTION_LISTS: Record<SettingsSectionId, () => React.JSX.Element> = {
 export function SettingsSection({ section }: { section: SettingsSectionId }) {
 	const List = SECTION_LISTS[section]
 	return (
-		<main className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 lg:h-full">
+		<div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 lg:h-full">
 			{/* The phone has no sidebar, so the way back to the list is here */}
 			<Link
 				href={SETTINGS_PATH}
@@ -219,6 +219,6 @@ export function SettingsSection({ section }: { section: SettingsSectionId }) {
 				{translations.settings.back}
 			</Link>
 			<List />
-		</main>
+		</div>
 	)
 }

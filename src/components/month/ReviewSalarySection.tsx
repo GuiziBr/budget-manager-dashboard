@@ -79,7 +79,12 @@ export function ReviewSalarySection({
 								{getApiErrorMessage(loadError, { action: "mutate" })}
 							</p>
 						</div>
-						<Button type="button" variant="outline" onClick={onRetryLoad}>
+						<Button
+							type="button"
+							variant="outline"
+							className="max-lg:h-11"
+							onClick={onRetryLoad}
+						>
 							{t.retry}
 						</Button>
 					</div>
@@ -112,7 +117,7 @@ export function ReviewSalarySection({
 											"{n}",
 											String(number)
 										)}
-										className="min-w-0 flex-1"
+										className="min-w-0 flex-1 max-lg:h-11"
 									/>
 									<Input
 										value={row.amount}
@@ -130,14 +135,15 @@ export function ReviewSalarySection({
 										aria-invalid={invalid}
 										className={
 											invalid
-												? "w-36 shrink-0 border-danger focus-within:border-danger sm:w-40"
-												: "w-36 shrink-0 sm:w-40"
+												? "w-36 shrink-0 border-danger focus-within:border-danger max-lg:h-11 sm:w-40"
+												: "w-36 shrink-0 max-lg:h-11 sm:w-40"
 										}
 									/>
 									<Button
 										type="button"
 										variant="ghost"
 										size="icon"
+										className="max-lg:size-11"
 										disabled={locked}
 										onClick={() => onRemove(row.id)}
 										aria-label={t.removeLabel.replace("{n}", String(number))}
@@ -153,7 +159,7 @@ export function ReviewSalarySection({
 				<Button
 					type="button"
 					variant="outline"
-					className="self-start"
+					className="self-start max-lg:h-11"
 					disabled={disabled}
 					onClick={onAdd}
 				>
@@ -172,6 +178,7 @@ export function ReviewSalarySection({
 						<Button
 							type="button"
 							variant="outline"
+							className="max-lg:h-11"
 							onClick={onRetrySave}
 							disabled={disabled}
 						>

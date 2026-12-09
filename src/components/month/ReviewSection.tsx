@@ -88,7 +88,12 @@ export function ReviewSection({
 									{getApiErrorMessage(error, { action: "mutate" })}
 								</p>
 							</div>
-							<Button type="button" variant="outline" onClick={onRetry}>
+							<Button
+								type="button"
+								variant="outline"
+								className="max-lg:h-11"
+								onClick={onRetry}
+							>
 								{translations.month.states.retry}
 							</Button>
 						</div>

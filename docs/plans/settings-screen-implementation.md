@@ -1,6 +1,6 @@
 # Management Screen — Implementation Plan
 
-Status: done · Last updated: 2026-11-26
+Status: done · Last updated: 2026-12-08 (browser QA pass added)
 
 The menu entry is titled **Management** (it was "Settings"); the route is `/management`; the code and the file names keep the old name.
 
@@ -139,7 +139,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 ### Phase 5 — Polish
 
 #### ST-11 Final pass
-- **Status: built (2026-11-26).**
+- **Status: built (2026-11-26). Browser QA (2026-12-08, Chrome, real API, throwaway store deleted afterwards):** Stores add (toast), a duplicate in other casing ("zz qa store") is rejected before any request with "A store named 'zz qa store' already exists.", rename through the Edit panel (toast, focus back on the row's menu button), delete through the menu (End reaches Delete, focus starts on Cancel, the store leaves the API list). Payment types and the sidebar submenu checked on desktop in light. Fixed in the same pass: the page heading sat outside `<main>` (the shell now has the one `<main>`). A duplicate name shows in a toast and on the field; the field's message is read by screen readers only, so the toast is the visible one and stays. Not checked: the blocked delete (409) of a lookup in use, because it needed a real category to be deleted if the backend did not refuse it (the automatic permission check refused the scripted attempt); the four sections in dark and at 390px beyond Stores; the empty and error states.
 - **Includes:**
   - keyboard paths: the sidebar submenu, the row menu, the form panel with focus trap, Escape and focus return, the delete modal;
   - the empty, loading and error states of the four sections in light and dark at 390px, with nothing scrolling sideways;

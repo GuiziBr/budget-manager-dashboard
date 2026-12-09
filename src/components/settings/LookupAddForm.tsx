@@ -65,6 +65,7 @@ export function LookupAddForm({
 			lookup,
 			name
 		})
+		// The field's own message is read by screen readers only (or shown on hover), so the toast is the visible one
 		if (described.field) setError("name", { message: described.message })
 		toast.error(described.message)
 	}
