@@ -127,6 +127,11 @@ export function buildCancelInput(month: Month): UpdateRecurringExpenseInput {
 	return { cancelledAt: `${formatMonth(month)}-01` }
 }
 
+/** The body that brings a cancelled or ending bill back: it appears in every month opened from now on. */
+export function buildReactivateInput(): UpdateRecurringExpenseInput {
+	return { cancelledAt: null }
+}
+
 /** The month an ending bill currently stops after, to preselect it; `null` while active. */
 export function currentLastMonth(bill: RecurringExpense): Month | null {
 	return lastMonthOf(bill)

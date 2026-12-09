@@ -4,6 +4,7 @@ import {
 	billFormSchema,
 	billToFormValues,
 	buildCancelInput,
+	buildReactivateInput,
 	buildUpdateBillInput,
 	cancelMonthOptions,
 	currentLastMonth,
@@ -190,6 +191,13 @@ describe("cancelMonthOptions", () => {
 	it("uses the UTC month at a boundary", () => {
 		const options = cancelMonthOptions(new Date("2026-12-31T23:59:59Z"))
 		expect(options[0].value).toBe("2026-12-01")
+	})
+})
+
+describe("buildReactivateInput", () => {
+	it("clears the cancellation with null, which JSON keeps", () => {
+		expect(buildReactivateInput()).toEqual({ cancelledAt: null })
+		expect(JSON.stringify(buildReactivateInput())).toBe('{"cancelledAt":null}')
 	})
 })
 

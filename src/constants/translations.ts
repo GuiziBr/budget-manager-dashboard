@@ -515,6 +515,7 @@ export const translations = {
 			edit: "Edit",
 			cancel: "Cancel bill",
 			changeEnd: "Change end month",
+			reactivate: "Reactivate",
 			delete: "Delete"
 		},
 		form: {
@@ -556,6 +557,14 @@ export const translations = {
 			willEnd: "{description} will end after {month}",
 			cancelled: "{description} cancelled"
 		},
+		reactivateDialog: {
+			title: "Reactivate {description}?",
+			description:
+				"{description} will be added to the months you open from now on. Months already open aren't changed.",
+			keep: "Keep as is",
+			confirm: "Reactivate",
+			reactivated: "{description} reactivated"
+		},
 		deleteDialog: {
 			title: "Delete recurring bill",
 			confirm:
@@ -580,6 +589,9 @@ export const translations = {
 			gone: "This recurring bill no longer exists.",
 			saveFailed: "Couldn't save the recurring bill. Try again.",
 			cancelFailed: "Couldn't cancel the bill. Try again.",
+			reactivateBlocked:
+				"This bill can't be reactivated. It, or its category, payment type, bank or store, was deleted.",
+			reactivateFailed: "Couldn't reactivate the bill. Try again.",
 			deleteFailed: "Couldn't delete the recurring bill. Try again."
 		},
 		lookup: {

@@ -102,6 +102,17 @@ export function billRow(
 	}
 }
 
+/**
+ * Reactivate is offered on ending and cancelled bills. The backend refuses it (404) when
+ * the category, payment type, bank or store was deleted, so those bills don't get the entry.
+ */
+export function canReactivate(row: BillRow): boolean {
+	if (row.status !== "ending" && row.status !== "cancelled") return false
+	return ![row.category, row.paymentType, row.bank, row.store].some(
+		(lookup) => lookup?.deleted
+	)
+}
+
 const byDescription = (a: BillRow, b: BillRow) =>
 	a.description.localeCompare(b.description, undefined, {
 		sensitivity: "base"

@@ -36,8 +36,8 @@ Related: [Recurring spec](../specs/recurring-screen.md) · [Management plan](set
 | RC-07 | Cancel dialog | 3 | R-06 | RC-02, RC-03, RC-05 | M | Q-1 |
 | RC-08 | Delete a bill | 3 | R-08 | RC-03, RC-05 | S | — |
 | RC-09 | Add from the Recurring screen, starting count on the Month form | 4 Add | R-04, R-09 | RC-05 | M | — |
-| RC-10 | Reactivate a bill | 5 Blocked | R-07 | RC-07 | S | BE-2 |
-| RC-11 | Final pass: themes, 390px, accessibility, clean-up | 6 Polish | all except R-07 | RC-00 to RC-09 | S | — |
+| RC-10 | Reactivate a bill | 5 Reactivate | R-07 | RC-07 | S | BE-2 (delivered) |
+| RC-11 | Final pass: themes, 390px, accessibility, clean-up | 6 Polish | all | RC-00 to RC-10 | S | — |
 
 Size: **S** ≈ half a day, **M** ≈ a day.
 
@@ -133,7 +133,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 - **Goal:** stop a bill from a chosen month.
 - **Includes:** `CancelBillDialog` (`EditModal` or the app's dialog shell): the select **Last month it appears in** from `cancelMonthOptions`, defaulting to the current month (or the current last month for an ending bill, where the menu entry reads **Change end month**), the explanation under it, **Keep bill** and **Cancel bill** (destructive style); one `PATCH` per confirm with the pending spinner; success closes the dialog and toasts "{Description} will end after {Month}" (or "{Description} cancelled" for the current month); a 404 and other failures as in the spec; the entry is hidden on a cancelled bill. If the month rolls over while the dialog is open, the options are rebuilt on a 400.
 - **Done when:** the R-06 acceptance criteria pass against the real API: cancelling for the current month leaves this month's row and gives next month none; a bill ending in December reopens its dialog on December; the already-open month keeps its row and the dialog says so. Test bills removed afterwards.
-- **Backend:** **Q-1**: the wording, the options and the badge all match what RC-00 confirmed. **BE-2**: until reactivation exists there is no "Keep running" choice and no way back (RC-10).
+- **Backend:** **Q-1**: the wording, the options and the badge all match what RC-00 confirmed. **BE-2** (delivered 2026-12-08): the cancel dialog still has no "Keep running" choice; the way back is **Reactivate** in the row menu (RC-10).
 
 #### RC-08 Delete a bill (R-08)
 - **Status: done (2026-12-07).** `ConfirmDeleteModal` wired to the row menu in `RecurringScreen`, with `recurring.deleteDialog` translations. Checked in Chrome against the real API (a throwaway bill started in the last open month, removed afterwards with its row): the row left the list with the "{Description} deleted" toast, the backend answered 404 for the bill afterwards, the month's generated row stayed, and focus landed on the list. The dialog was checked in dark on desktop and in light at 390px (no sideways scroll), and Escape and Cancel send nothing and return focus to the row's menu button.
@@ -154,13 +154,13 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 - **Done when:** the R-09 acceptance criteria pass: Add recurring bill opens the Month screen on Recurring in the current month; a bill created with 10 already paid reads Month 11 in its first month and shows on the Recurring screen; the `add` parameter is gone after the form opens and a refresh doesn't reopen it; a deleted bill's rows no longer offer the link.
 - **Backend:** none. `POST /expenses` already accepts `monthsAlreadyPaid` for recurring ([expense.md](../APIs/expense.md)).
 
-### Phase 5 — Blocked
+### Phase 5 — Reactivate
 
 #### RC-10 Reactivate a bill (R-07)
-- **Status: blocked on BE-2.** Don't start until the backend accepts `cancelledAt: null` (or adds a reactivate action).
-- **Includes:** **Reactivate** in the row menu of ending and cancelled bills (with the same keyboard, focus-return and light, dark and 390px checks as RC-11, since RC-11 doesn't cover it), a confirmation ("{Description} will be added to the months you open from now on. Months already open aren't changed."), `cancelledAt: null`, a toast "{Description} reactivated"; the bill moves to Active. Error messages for a 404 and the generic failure as in RC-03. Align the spec, the software specification and `docs/APIs/recurring-expense.md`.
-- **Done when:** a cancelled bill comes back, shows under Active, and the next opened month includes it.
-- **Backend:** **BE-2** (see [todo.md](../specs/todo.md) §2.4). *To address when reached:* check whether months opened between the cancellation and the reactivation get rows (they shouldn't: only months opened after).
+- **Status: done (2026-12-08), apart from the month-not-opened browser check and a real cancelled bill.** BE-2 was delivered by the backend (`cancelledAt: null` on the PATCH, documented in `docs/APIs/recurring-expense.md`). `ReactivateBillDialog` in `src/components/recurring/`, opened from the row menu through `RecurringScreen`; `canReactivate` in `src/lib/recurring-rows.ts`, `buildReactivateInput` in `src/lib/recurring-form.ts`, the `reactivateRecurring` error context. Checked against the real API (two throwaway bills started in December 2026): `{ cancelledAt: null }` gives 200 on an ending bill and on an active one, an empty body still gives 400, and after cancel and reactivate each of the six open months still had exactly one row per bill. In Chrome: the entry shows on ending bills, Escape and Keep as is send nothing and return the focus to the row's menu button, confirming sends `cancelledAt: null`, drops the "Ends December" badge and toasts "{Description} reactivated", and a bill deleted behind the open dialog gives the "can't be reactivated" toast, closes the dialog and leaves the list. Dark on desktop, and light and dark at the phone layout (Chrome's minimum window was 500px wide, not 390px): no sideways scroll. Not checked in the browser: a month opened after a reactivation (it would need opening a real month), and a bill already past its last month (the API refuses past dates, so one can't be made today).
+- **Includes:** **Reactivate** in the row menu of ending and cancelled bills (with the same keyboard, focus-return and light, dark and 390px checks as RC-11, since RC-11 doesn't cover it), a confirmation ("{Description} will be added to the months you open from now on. Months already open aren't changed."), `cancelledAt: null`, a toast "{Description} reactivated"; the bill moves to Active. The entry is hidden when the bill's category, payment type, bank or store was deleted, because the backend answers 404 for those. A 404 shows "This bill can't be reactivated…" (not "no longer exists"), closes the dialog and refreshes the list; other failures show the generic toast and keep it open.
+- **Done when:** a cancelled bill comes back, shows under Active, and the next opened month includes it; months already open are unchanged.
+- **Backend:** **BE-2** (delivered, see [todo.md](../specs/todo.md) §2.4). To confirm in the browser: months after the selected last month that were opened while the bill was cancelled get no rows, only months opened after the reactivation do. The last month itself still gets its row if it was opened before the reactivation.
 
 ### Phase 6 — Polish
 
@@ -171,7 +171,7 @@ Size: **S** ≈ half a day, **M** ≈ a day.
   - unused translations removed;
   - the docs brought up to date: mark built tasks in this plan, resolve Q-1 to Q-3 in the spec, and align `docs/APIs/recurring-expense.md` and the UX brief §13 (the "Coming soon" field is live);
   - coverage thresholds in `vitest.config.ts` raised to the new floor (they only go up).
-- **Done when:** `npm run check`, `npm run build` and `npm run test:cov` are green, and every spec acceptance criterion except reactivation (R-07, RC-10) has been checked in the browser against the real API. RC-11 doesn't wait for BE-2; when RC-10 is built it adds its own row-menu keyboard check and light, dark and 390px check.
+- **Done when:** `npm run check`, `npm run build` and `npm run test:cov` are green, and every spec acceptance criterion has been checked in the browser against the real API. RC-10's own row-menu keyboard check and light, dark and 390px check are part of RC-10.
 - **Backend:** none.
 
 ---
@@ -183,5 +183,5 @@ Size: **S** ≈ half a day, **M** ≈ a day.
 | Q-1 | What `cancelledAt` means for the last month | RC-00 (resolved) |
 | Q-2 | Does a starting-count change refresh `monthsRunning` on existing rows | RC-00 (resolved) |
 | Q-3 | Hide the Month screen's link to a deleted bill | RC-09 (done; 404 confirmed against the API) |
-| BE-2 | Reactivate | RC-10, waits on the backend |
+| BE-2 | Reactivate | RC-10 (backend delivered 2026-12-08) |
 | G-16 | Names and `monthsRunning` on templates | Optional clean-up in RC-01 and RC-05 when the backend delivers |

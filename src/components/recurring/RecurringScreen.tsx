@@ -22,11 +22,13 @@ import {
 	type BillLookups,
 	type BillRow,
 	billRow,
+	canReactivate,
 	splitBills
 } from "@/lib/recurring-rows"
 import { BillFormPanel } from "./BillFormPanel"
 import { ActiveSection, CancelledSection } from "./BillSection"
 import { CancelBillDialog } from "./CancelBillDialog"
+import { ReactivateBillDialog } from "./ReactivateBillDialog"
 
 const t = translations.recurring
 
@@ -74,6 +76,7 @@ export function RecurringScreen() {
 
 	const [editingId, setEditingId] = useState<string | null>(null)
 	const [cancellingId, setCancellingId] = useState<string | null>(null)
+	const [reactivatingId, setReactivatingId] = useState<string | null>(null)
 	const [deletingId, setDeletingId] = useState<string | null>(null)
 	// The bill whose DELETE is in flight, so a late answer never touches another dialog
 	const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
@@ -94,6 +97,17 @@ export function RecurringScreen() {
 		setEditingId((current) => (current === editingId ? null : current))
 	const closeCancelling = () =>
 		setCancellingId((current) => (current === cancellingId ? null : current))
+	// Closes if a refresh makes the bill active, deleted, or blocked by a deleted lookup
+	const reactivating = findRow(reactivatingId)
+	const reactivateOpen = reactivating !== null && canReactivate(reactivating)
+	// Forget the bill once it can't be reactivated, so a later refresh can't reopen the dialog
+	useEffect(() => {
+		if (reactivatingId !== null && !reactivateOpen) setReactivatingId(null)
+	}, [reactivatingId, reactivateOpen])
+	const closeReactivating = () =>
+		setReactivatingId((current) =>
+			current === reactivatingId ? null : current
+		)
 	const deleting = findRow(deletingId)
 	// The dialog has no trigger of its own, so hand the focus back by hand
 	const restoreFocus = () =>
@@ -147,6 +161,10 @@ export function RecurringScreen() {
 		onCancel: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
 			setCancellingId(row.bill.id)
+		},
+		onReactivate: (row: BillRow, opener: HTMLElement | null) => {
+			openerRef.current = opener
+			setReactivatingId(row.bill.id)
 		},
 		onDelete: (row: BillRow, opener: HTMLElement | null) => {
 			openerRef.current = opener
@@ -244,6 +262,13 @@ export function RecurringScreen() {
 				onClose={closeCancelling}
 				row={cancelling}
 				returnFocusRef={openerRef}
+			/>
+			<ReactivateBillDialog
+				open={reactivateOpen}
+				onClose={closeReactivating}
+				row={reactivating}
+				returnFocusRef={openerRef}
+				fallbackFocusRef={listRef}
 			/>
 		</main>
 	)

@@ -42,7 +42,7 @@ interface CancelBillDialogProps {
 
 /**
  * Cancel a recurring bill (R-06): pick the last month it appears in. Months already
- * open keep their rows. There is no way back until the backend allows it (BE-2).
+ * open keep their rows. A cancelled or ending bill comes back through Reactivate.
  */
 export function CancelBillDialog({
 	open,

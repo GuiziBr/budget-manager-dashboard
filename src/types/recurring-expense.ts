@@ -16,10 +16,10 @@ export interface RecurringExpense {
 	deletedAt: null
 }
 
-/** `PATCH /recurring-expenses/:id`: at least one field. `cancelledAt` can't go back to `null` (BE-2). */
+/** `PATCH /recurring-expenses/:id`: at least one field. `cancelledAt: null` reactivates the bill. */
 export interface UpdateRecurringExpenseInput {
 	description?: string
 	amount?: number
-	cancelledAt?: IsoDate
+	cancelledAt?: IsoDate | null
 	monthsAlreadyPaid?: number
 }

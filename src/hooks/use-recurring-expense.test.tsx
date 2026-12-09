@@ -91,6 +91,27 @@ describe("useUpdateRecurringExpense", () => {
 		})
 	})
 
+	it("reactivates with cancelledAt null and refreshes only the bills", async () => {
+		const patch = vi.spyOn(api, "patch").mockResolvedValue(bill)
+		const { wrapper, queryClient } = createQueryWrapper()
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+		const { result } = renderHook(() => useUpdateRecurringExpense(), {
+			wrapper
+		})
+		await act(() => result.current.mutateAsync({ id: "r1", cancelledAt: null }))
+
+		expect(patch).toHaveBeenCalledWith("recurring-expenses/r1", {
+			cancelledAt: null
+		})
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: RECURRING_EXPENSES_QUERY_KEY
+		})
+		expect(invalidate).not.toHaveBeenCalledWith({
+			queryKey: EXPENSES_QUERY_KEY
+		})
+	})
+
 	it("also refreshes the expenses when the starting count changes", async () => {
 		vi.spyOn(api, "patch").mockResolvedValue(bill)
 		const { wrapper, queryClient } = createQueryWrapper()

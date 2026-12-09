@@ -26,7 +26,7 @@ test("UpdateRecurringExpenseInput has only the editable fields, all optional", (
 	expectTypeOf<UpdateRecurringExpenseInput>().toEqualTypeOf<{
 		description?: string
 		amount?: number
-		cancelledAt?: string
+		cancelledAt?: string | null
 		monthsAlreadyPaid?: number
 	}>()
 })

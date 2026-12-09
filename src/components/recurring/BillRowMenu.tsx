@@ -9,12 +9,13 @@ import {
 	DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 import { translations } from "@/constants/translations"
-import type { BillRow } from "@/lib/recurring-rows"
+import { type BillRow, canReactivate } from "@/lib/recurring-rows"
 
 export interface BillActions {
 	/** Each gets the row menu's button, to hand the focus back when the panel closes. */
 	onEdit?: (row: BillRow, opener: HTMLElement | null) => void
 	onCancel?: (row: BillRow, opener: HTMLElement | null) => void
+	onReactivate?: (row: BillRow, opener: HTMLElement | null) => void
 	onDelete?: (row: BillRow, opener: HTMLElement | null) => void
 }
 
@@ -24,6 +25,7 @@ export function BillRowMenu({
 	row,
 	onEdit,
 	onCancel,
+	onReactivate,
 	onDelete
 }: BillActions & { row: BillRow }) {
 	const triggerRef = useRef<HTMLButtonElement>(null)
@@ -48,6 +50,13 @@ export function BillRowMenu({
 						onSelect={() => onCancel?.(row, triggerRef.current)}
 					>
 						{row.status === "ending" ? t.menu.changeEnd : t.menu.cancel}
+					</DropdownMenuItem>
+				)}
+				{canReactivate(row) && (
+					<DropdownMenuItem
+						onSelect={() => onReactivate?.(row, triggerRef.current)}
+					>
+						{t.menu.reactivate}
 					</DropdownMenuItem>
 				)}
 				<DropdownMenuItem

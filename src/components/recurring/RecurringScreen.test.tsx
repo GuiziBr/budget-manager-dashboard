@@ -256,6 +256,93 @@ describe("RecurringScreen", () => {
 		})
 	})
 
+	describe("reactivate", () => {
+		const openMenu = async (name: string) => {
+			const trigger = await screen.findByRole("button", {
+				name: `Actions for ${name}`
+			})
+			await userEvent.click(trigger)
+			return trigger
+		}
+		const reactivateItem = () =>
+			screen.queryByRole("menuitem", { name: "Reactivate" })
+
+		it("is offered on ending and cancelled bills, not on active ones", async () => {
+			window.localStorage.setItem("recurring.cancelled.collapsed", "false")
+			mockApi([
+				bill({ id: "1", description: "Rent" }),
+				bill({ id: "2", description: "Netflix", cancelledAt: "2026-12-01" }),
+				bill({ id: "3", description: "Old", cancelledAt: "2026-09-01" })
+			])
+			setup()
+			await openMenu("Rent")
+			expect(reactivateItem()).toBeNull()
+			await userEvent.keyboard("{Escape}")
+			await openMenu("Netflix")
+			expect(reactivateItem()).toBeInTheDocument()
+			await userEvent.keyboard("{Escape}")
+			await openMenu("Old")
+			expect(reactivateItem()).toBeInTheDocument()
+		})
+
+		it("is not offered when a lookup of the bill was deleted", async () => {
+			mockApi([
+				bill({
+					id: "1",
+					description: "Netflix",
+					cancelledAt: "2026-12-01",
+					storeId: "gone"
+				})
+			])
+			setup()
+			await openMenu("Netflix")
+			expect(reactivateItem()).toBeNull()
+		})
+
+		it("confirms, sends cancelledAt null and hands the focus back", async () => {
+			mockApi([
+				bill({ id: "n", description: "Netflix", cancelledAt: "2026-12-01" })
+			])
+			const patch = vi.spyOn(api, "patch").mockResolvedValue({})
+			setup()
+			const trigger = await openMenu("Netflix")
+			await userEvent.click(
+				screen.getByRole("menuitem", { name: "Reactivate" })
+			)
+			expect(await screen.findByText("Reactivate Netflix?")).toBeInTheDocument()
+			await userEvent.click(screen.getByRole("button", { name: "Reactivate" }))
+			await waitFor(() =>
+				expect(patch).toHaveBeenCalledWith("recurring-expenses/n", {
+					cancelledAt: null
+				})
+			)
+			expect(toast.success).toHaveBeenCalledWith("Netflix reactivated")
+			await waitFor(() =>
+				expect(screen.queryByText("Reactivate Netflix?")).toBeNull()
+			)
+			expect(trigger).toHaveFocus()
+		})
+
+		it("sends nothing when kept as is", async () => {
+			mockApi([
+				bill({ id: "n", description: "Netflix", cancelledAt: "2026-12-01" })
+			])
+			const patch = vi.spyOn(api, "patch").mockResolvedValue({})
+			setup()
+			await openMenu("Netflix")
+			await userEvent.click(
+				screen.getByRole("menuitem", { name: "Reactivate" })
+			)
+			await userEvent.click(
+				await screen.findByRole("button", { name: "Keep as is" })
+			)
+			await waitFor(() =>
+				expect(screen.queryByText("Reactivate Netflix?")).toBeNull()
+			)
+			expect(patch).not.toHaveBeenCalled()
+		})
+	})
+
 	describe("delete dialog", () => {
 		const openDelete = async (name: string) => {
 			const trigger = await screen.findByRole("button", {
