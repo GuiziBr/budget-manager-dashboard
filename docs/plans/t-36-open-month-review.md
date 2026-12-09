@@ -136,6 +136,8 @@ Run after the component tests pass, with the dev server and the dev backend. Use
 
 Record what was checked, and what wasn't, in the task's **Status** line in the implementation plan, as earlier tasks do.
 
+**Result (2026-12-08):** steps 1 to 4, the single-row failure path of step 5, the Escape part of step 3 and the focus part of step 8 were run in Chrome against the real API; see T-36 in [month-screen-implementation.md](month-screen-implementation.md). Not run: the blocked `GET /budget-envelopes`, step 6 (a month that already exists), step 7 (switching month with the review open) and the dark theme at 390px.
+
 ---
 
 ## 8. Done when
