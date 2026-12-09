@@ -59,11 +59,11 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 **How it works**
 1. The screen is one page at `/recurring`. The page title is **Recurring**. A header shows the heading, the count of active bills and the **Add recurring bill** button (R-09).
 2. Two cards, **Active** and **Cancelled**, each with its bills and a count. **Cancelled** is collapsed by default and remembers how it was left (`use-persisted-boolean`, like the Month screen's sections). It is hidden when there are no cancelled bills.
-3. On desktop each section is a table: Description, Amount, Category, Payment type, Store, Starts, Months running, and a row menu. The bank is shown under the payment type ("Credit card · Nubank"). An empty store or bank shows "—". Rows are sorted by description, ignoring case; headers don't sort and the lists aren't paginated (a household has tens of bills, not hundreds).
-4. On the phone each bill is a card with the description and amount on the first line, the category and payment type under it, and "Month 11" and the start month on the last line. The row menu button has a 44px touch target. The whole card isn't tappable.
+3. Each section is a list of rows, the same on desktop and phone (there are no column headers). A row has the description (with an "Ends {Month}" badge on an ending bill) and, under it, the category, payment type and bank joined by " · " (e.g. "Other · Credit Card · Costco"); then "Month 11 · since Jan 2026"; then the amount; then the row menu. On desktop these sit in four aligned columns; on the phone the months line goes under the details and the amount beside the description. The store isn't on the row: it is shown in the edit panel. A deleted lookup shows "(deleted)" in its place. Rows are sorted by description, ignoring case; the lists aren't paginated (a household has tens of bills, not hundreds).
+4. The row menu button has a 44px touch target. The whole row isn't clickable.
 5. **Months running** reads "Month 11". A bill with a starting count shows the total, not the part counted here.
-6. Amounts use the app's money format. The **Starts** column reads "Jan 2026".
-7. A bill whose category, payment type, bank or store was deleted afterwards shows "(deleted)" in that cell, because the API returns ids only (G-16).
+6. Amounts use the app's money format. The start month reads "Jan 2026".
+7. A bill whose category, payment type, bank or store was deleted afterwards shows "(deleted)" in its place (on the row, or in the edit panel for the store), because the API returns ids only (G-16).
 8. Loading shows skeleton rows. A failed load shows an inline error with **Retry**. No bills at all shows "No recurring bills yet. Add one from the Month screen" with the Add button.
 
 **Acceptance criteria**
@@ -71,7 +71,7 @@ Sections: **Active** holds active and ending bills (an ending bill carries an "E
 - *Given* Rent with `monthsAlreadyPaid: 10` started in January 2026, *then* in November 2026 it says "Month 21".
 - *Given* a bill cancelled in September 2026, *then* it is under Cancelled and not under Active, and its months running stop at September.
 - *Given* a bill ending in December 2026, *then* in November it is under Active with an "Ends December" badge.
-- *Given* a bill whose store was deleted, *then* the Store cell reads "(deleted)".
+- *Given* a bill whose store was deleted, *then* the edit panel's Store reads "(deleted)".
 
 ### Edit (R-04, R-05)
 
