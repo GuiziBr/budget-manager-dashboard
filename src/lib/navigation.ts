@@ -17,6 +17,8 @@ export interface NavItem {
 	icon: LucideIcon
 	/** Submenu shown under the item in the sidebar. */
 	children?: SubNavItem[]
+	/** Only users with the admin role see it (the shared lookups are admin-edited). */
+	adminOnly?: boolean
 }
 
 export interface SubNavItem {
@@ -93,7 +95,8 @@ export const NAV_GROUPS: NavGroup[] = [
 				label: translations.navigation.items.settings,
 				href: SETTINGS_PATH,
 				icon: Settings2,
-				children: SETTINGS_SECTIONS
+				children: SETTINGS_SECTIONS,
+				adminOnly: true
 			}
 		]
 	}
@@ -109,6 +112,29 @@ export const MOBILE_TAB_ITEMS: NavItem[] = MAIN_NAV_ITEMS.slice(0, 3)
 export const MORE_NAV_ITEMS: NavItem[] = MAIN_NAV_ITEMS.filter(
 	(item) => !MOBILE_TAB_ITEMS.some((tab) => tab.href === item.href)
 )
+
+const isVisible = (item: NavItem, isAdmin: boolean) =>
+	isAdmin || !item.adminOnly
+
+/** The navigation groups a user may see; non-admins lose the admin-only items. */
+export const getNavGroups = (isAdmin: boolean): NavGroup[] =>
+	NAV_GROUPS.map((group) => ({
+		...group,
+		items: group.items.filter((item) => isVisible(item, isAdmin))
+	})).filter((group) => group.items.length > 0)
+
+export const getMainNavItems = (isAdmin: boolean): NavItem[] =>
+	MAIN_NAV_ITEMS.filter((item) => isVisible(item, isAdmin))
+
+export const getMobileTabItems = (isAdmin: boolean): NavItem[] =>
+	getMainNavItems(isAdmin).slice(0, 3)
+
+export const getMoreNavItems = (isAdmin: boolean): NavItem[] => {
+	const tabs = getMobileTabItems(isAdmin)
+	return getMainNavItems(isAdmin).filter(
+		(item) => !tabs.some((tab) => tab.href === item.href)
+	)
+}
 
 export const isNavItemActive = (pathname: string | null, href: string) =>
 	pathname === href

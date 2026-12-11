@@ -605,6 +605,7 @@ export const translations = {
 			itemGone: "This {item} no longer exists.",
 			saveFailed: "Couldn't save the {item}. Try again.",
 			deleteFailed: "Couldn't delete the {item}. Try again.",
+			forbidden: "You don't have permission to change this.",
 			inUse:
 				"{name} is still in use by a recurring bill, or by an expense in the current or a future month. Change or remove those first.",
 			inUseCategory:
@@ -616,6 +617,65 @@ export const translations = {
 			bank: "Bank",
 			store: "Store"
 		}
+	},
+	auth: {
+		login: {
+			title: "Sign in",
+			description: "Use the account the administrator created for you.",
+			email: "Email",
+			password: "Password",
+			submit: "Sign in",
+			submitting: "Signing in...",
+			forgotHint: "Contact the administrator to reset your password.",
+			emailRequired: "Enter your email.",
+			emailInvalid: "Enter a valid email.",
+			passwordRequired: "Enter your password."
+		},
+		userMenu: {
+			label: "Account",
+			changePassword: "Change password",
+			sessions: "Active sessions",
+			signOut: "Sign out"
+		},
+		changePassword: {
+			title: "Change password",
+			description:
+				"Other devices will be signed out when you change your password.",
+			currentPassword: "Current password",
+			newPassword: "New password",
+			confirmPassword: "Confirm new password",
+			submit: "Change password",
+			submitting: "Changing...",
+			currentRequired: "Enter your current password.",
+			newTooShort: "Use at least 8 characters.",
+			newTooLong: "Use at most 128 characters.",
+			confirmMismatch: "The passwords don't match.",
+			sameAsCurrent: "Choose a password different from the current one.",
+			success: "Password changed."
+		},
+		sessions: {
+			title: "Active sessions",
+			description: "Devices signed in to your account.",
+			current: "This device",
+			unknownDevice: "Unknown device",
+			signedInAt: "Signed in {date}",
+			revoke: "Sign out",
+			revokeOthers: "Sign out other devices",
+			empty: "No active sessions.",
+			loadFailed: "Couldn't load your sessions. Try again.",
+			revokeFailed: "Couldn't sign out that device. Try again.",
+			revoked: "Device signed out.",
+			revokedOthers: "Other devices signed out."
+		},
+		errors: {
+			invalidCredentials: "Invalid email or password.",
+			tooManyAttempts: "Too many attempts. Wait a minute and try again.",
+			wrongCurrentPassword: "Your current password is incorrect.",
+			weakPassword: "That password isn't accepted. Choose a stronger one.",
+			sessionExpired: "Your session expired. Sign in again.",
+			generic: "Something went wrong. Try again."
+		},
+		forbidden: "You don't have permission to change this."
 	},
 	errorBoundary: {
 		title: "Something went wrong",
