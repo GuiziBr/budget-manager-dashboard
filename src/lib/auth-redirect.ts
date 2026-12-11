@@ -2,6 +2,9 @@ import { DEFAULT_PATH } from "./navigation"
 
 export const LOGIN_PATH = "/login"
 
+/** Request header the proxy sets so server layouts know which page is being rendered. */
+export const PATHNAME_HEADER = "x-pathname"
+
 const SESSION_COOKIE = "better-auth.session_token"
 const SECURE_SESSION_COOKIE = `__Secure-${SESSION_COOKIE}`
 

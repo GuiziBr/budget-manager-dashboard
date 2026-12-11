@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { describe, expect, it } from "vitest"
-import { config, PATHNAME_HEADER, proxy } from "./proxy"
+import { PATHNAME_HEADER } from "@/lib/auth-redirect"
+import { config, proxy } from "./proxy"
 
 const request = (path: string, cookie?: string) =>
 	new NextRequest(`http://localhost:3001${path}`, {

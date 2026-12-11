@@ -1,8 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { hasSessionCookie, loginHref } from "@/lib/auth-redirect"
-
-/** Request header that tells server layouts which page is being rendered. */
-export const PATHNAME_HEADER = "x-pathname"
+import {
+	hasSessionCookie,
+	loginHref,
+	PATHNAME_HEADER
+} from "@/lib/auth-redirect"
 
 /**
  * Optimistic check only: no session cookie means no point rendering the page, so go to
