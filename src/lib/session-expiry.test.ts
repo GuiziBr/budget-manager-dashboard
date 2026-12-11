@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 import { ApiError } from "./api"
-import { createSessionExpiryHandler, isUnauthorized } from "./session-expiry"
+import {
+	createSessionExpiryHandler,
+	isUnauthorized,
+	shouldRetryQuery
+} from "./session-expiry"
 
 function setup(location = { pathname: "/month", search: "?period=2026-03" }) {
 	const clearCache = vi.fn()
@@ -19,6 +23,18 @@ describe("isUnauthorized", () => {
 		expect(isUnauthorized(new ApiError("x", 403))).toBe(false)
 		expect(isUnauthorized(new Error("401"))).toBe(false)
 		expect(isUnauthorized(null)).toBe(false)
+	})
+})
+
+describe("shouldRetryQuery", () => {
+	it("never retries a 401", () => {
+		expect(shouldRetryQuery(0, new ApiError("Unauthorized", 401))).toBe(false)
+	})
+
+	it("retries other failures up to three times", () => {
+		expect(shouldRetryQuery(0, new ApiError("x", 500))).toBe(true)
+		expect(shouldRetryQuery(2, new TypeError("network"))).toBe(true)
+		expect(shouldRetryQuery(3, new ApiError("x", 500))).toBe(false)
 	})
 })
 

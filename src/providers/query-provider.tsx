@@ -7,7 +7,10 @@ import {
 	QueryClientProvider
 } from "@tanstack/react-query"
 import { useState } from "react"
-import { createSessionExpiryHandler } from "@/lib/session-expiry"
+import {
+	createSessionExpiryHandler,
+	shouldRetryQuery
+} from "@/lib/session-expiry"
 
 function createQueryClient() {
 	// Any 401 means the session is gone, so every screen reacts in this one place
@@ -23,6 +26,7 @@ function createQueryClient() {
 		defaultOptions: {
 			queries: {
 				staleTime: 30_000,
+				retry: shouldRetryQuery,
 				refetchOnWindowFocus: true
 			}
 		}
