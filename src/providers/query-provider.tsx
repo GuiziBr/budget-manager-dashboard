@@ -1,20 +1,38 @@
 "use client"
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+	MutationCache,
+	QueryCache,
+	QueryClient,
+	QueryClientProvider
+} from "@tanstack/react-query"
 import { useState } from "react"
+import { createSessionExpiryHandler } from "@/lib/session-expiry"
+
+function createQueryClient() {
+	// Any 401 means the session is gone, so every screen reacts in this one place
+	const onSessionExpired = createSessionExpiryHandler({
+		clearCache: () => queryClient.clear(),
+		getLocation: () => window.location,
+		navigate: (href) => window.location.assign(href)
+	})
+
+	const queryClient: QueryClient = new QueryClient({
+		queryCache: new QueryCache({ onError: onSessionExpired }),
+		mutationCache: new MutationCache({ onError: onSessionExpired }),
+		defaultOptions: {
+			queries: {
+				staleTime: 30_000,
+				refetchOnWindowFocus: true
+			}
+		}
+	})
+
+	return queryClient
+}
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
-	const [queryClient] = useState(
-		() =>
-			new QueryClient({
-				defaultOptions: {
-					queries: {
-						staleTime: 30_000,
-						refetchOnWindowFocus: true
-					}
-				}
-			})
-	)
+	const [queryClient] = useState(createQueryClient)
 
 	return (
 		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
