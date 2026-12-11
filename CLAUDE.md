@@ -20,7 +20,7 @@ Before finishing a change, run `check`, `build` and `test:cov`. Node 26 (`.nvmrc
 - Tests live next to the code as `name.test.ts(x)`. Component tests start with `// @vitest-environment jsdom`. Shared helpers are in `src/test/` (`query-wrapper.tsx` gives an isolated `QueryClient`).
 - No hard-coded UI strings in components: add them to `src/constants/translations.ts`.
 - One hook file per API entity in `src/hooks/`: `useX` for lists and `useCreateX`, `useUpdateX`, `useDeleteX` mutations that invalidate the entity query key. Use `usePagedList` for paginated, sortable lists.
-- API calls go through `src/lib/api.ts` (JSON, typed `ApiError`, `getWithHeaders` reads `x-total-count`). The base URL comes from `NEXT_PUBLIC_API_URL`.
+- API calls go through `src/lib/api.ts` (JSON, typed `ApiError`, `getWithHeaders` reads `x-total-count`). The base URL is `/api/backend`, a same-origin rewrite to the API (`API_URL`, server-side only), so the session cookie stays first-party.
 - Pure logic goes in `src/lib/` and is held to a higher coverage bar (90%).
 - Coverage thresholds in `vitest.config.ts` only go up, never down.
 - Versions of next, react, typescript and biome are pinned (no `^`). Upgrade them deliberately.
@@ -33,7 +33,7 @@ Follow `DESIGN_SYSTEM.md`. Use semantic tokens only (`bg-card`, `text-muted-fore
 
 - Pages that need the app shell live in `src/app/(app)/`; its layout renders the sidebar, bottom tab bar and top bar once.
 - Navigation entries and page titles are defined in `src/lib/navigation.ts`.
-- There is no authentication yet. If added, prefer a server-set `HttpOnly` session cookie over a client-readable JWT.
+- Authentication is a server-set `HttpOnly` session cookie from the API (Better Auth); see `docs/specs/frontend-authentication.md`. `src/proxy.ts` is only an optimistic cookie check. The real checks are `getServerSession()` in `src/lib/server-session.ts` (used by the `(app)` and `management` layouts, which redirect) and the API's `401`/`403`. A `401` anywhere is handled once in `QueryProvider`. Client components read the user with `useCurrentUser()`; never store or log the session token. Run the dev server on port 3001 (`npm run dev -- -p 3001`), the origin the API trusts.
 - Docs go in `docs/` (`specs/`, `plans/`, `APIs/`, `ui/`).
 
 ## Git
