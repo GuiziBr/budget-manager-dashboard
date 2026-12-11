@@ -45,6 +45,7 @@ class ApiClient {
 				"Content-Type": "application/json",
 				...headers
 			},
+			credentials: "include",
 			...(data ? { body: JSON.stringify(data) } : {}),
 			...customConfig
 		}

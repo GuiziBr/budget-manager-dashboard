@@ -25,7 +25,8 @@ describe("ApiClient", () => {
 		await api.post("items", { name: "a" })
 
 		const [url, config] = fetchMock.mock.calls[0]
-		expect(String(url)).toMatch(/\/items$/)
+		expect(String(url)).toBe("/api/backend/items")
+		expect(config?.credentials).toBe("include")
 		expect(config?.method).toBe("POST")
 		expect(config?.body).toBe(JSON.stringify({ name: "a" }))
 	})
@@ -141,7 +142,10 @@ describe("ApiClient", () => {
 				sortOrder: "asc"
 			})
 
-			const url = new URL(String(fetchMock.mock.calls[0][0]))
+			const url = new URL(
+				String(fetchMock.mock.calls[0][0]),
+				"http://localhost"
+			)
 			expect(url.pathname).toMatch(/\/expenses$/)
 			expect(Object.fromEntries(url.searchParams)).toEqual({
 				budgetPeriodId: "p1",
@@ -181,7 +185,10 @@ describe("ApiClient", () => {
 				page: 2
 			})
 
-			const url = new URL(String(fetchMock.mock.calls[0][0]))
+			const url = new URL(
+				String(fetchMock.mock.calls[0][0]),
+				"http://localhost"
+			)
 			expect(Object.fromEntries(url.searchParams)).toEqual({
 				budgetPeriodId: "p1",
 				page: "2"

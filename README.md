@@ -40,8 +40,8 @@ Requires Node.js 26 (`nvm use`).
 
 ```bash
 npm install
-cp .env.example .env   # set NEXT_PUBLIC_API_URL to the backend origin (not :3000, that is Next)
-npm run dev
+cp .env.example .env   # set API_URL to the backend origin (server-only, not :3000, that is Next)
+npm run dev -- -p 3001   # the API's FRONTEND_ORIGIN must match this origin
 ```
 
 ## Scripts
