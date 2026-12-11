@@ -1,9 +1,17 @@
 "use client"
 
-import { Ellipsis, Moon, Sun } from "lucide-react"
+import {
+	Ellipsis,
+	KeyRound,
+	LogOut,
+	MonitorSmartphone,
+	Moon,
+	Sun
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import {
 	Sheet,
 	SheetContent,
@@ -12,19 +20,25 @@ import {
 	SheetTrigger
 } from "@/components/ui/sheet"
 import { translations } from "@/constants/translations"
+import { useSignOut } from "@/hooks/use-sign-out"
 import {
+	getMobileTabItems,
+	getMoreNavItems,
 	isMoreTabActive,
 	isNavItemActive,
 	isNavItemWithinActive,
-	MOBILE_TAB_ITEMS,
-	MORE_NAV_ITEMS,
 	type NavItem
 } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { useCurrentUser } from "@/providers/session-provider"
 import { useTheme } from "@/providers/theme-provider"
+import { AccountDialog, AccountDialogs } from "./AccountDialogs"
 
 const TAB_CLASS =
 	"flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-[11px] no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+
+const ROW_CLASS =
+	"flex h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-base font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
 const tabClass = (isActive: boolean) =>
 	cn(
@@ -67,13 +81,28 @@ export function BottomTabBar({ className }: { className?: string }) {
 	const { theme, toggleTheme } = useTheme()
 	const isDark = theme === "dark"
 	const [isMoreOpen, setIsMoreOpen] = useState(false)
-	const isMoreActive = isMoreTabActive(pathname)
+	const { user, isAdmin } = useCurrentUser()
+	const signOut = useSignOut()
+	const [accountDialog, setAccountDialog] = useState<AccountDialog | null>(null)
+	const tabItems = getMobileTabItems(isAdmin)
+	const moreItems = getMoreNavItems(isAdmin)
+	const isMoreActive = isMoreTabActive(pathname, isAdmin)
 
 	useEffect(() => {
 		setIsMoreOpen(false)
 	}, [pathname])
 
 	const closeSheet = () => setIsMoreOpen(false)
+
+	const openAccountDialog = (dialog: AccountDialog) => {
+		closeSheet()
+		setAccountDialog(dialog)
+	}
+
+	const handleSignOut = () => {
+		closeSheet()
+		signOut().catch(() => toast.error(translations.auth.errors.generic))
+	}
 
 	return (
 		<nav
@@ -83,7 +112,7 @@ export function BottomTabBar({ className }: { className?: string }) {
 				className
 			)}
 		>
-			{MOBILE_TAB_ITEMS.map((item) => {
+			{tabItems.map((item) => {
 				const Icon = item.icon
 				const isActive = isNavItemWithinActive(pathname, item.href)
 				return (
@@ -119,9 +148,9 @@ export function BottomTabBar({ className }: { className?: string }) {
 						<SheetTitle>{translations.navigation.tabs.more}</SheetTitle>
 					</SheetHeader>
 
-					{MORE_NAV_ITEMS.length > 0 && (
+					{moreItems.length > 0 && (
 						<ul className="space-y-1">
-							{MORE_NAV_ITEMS.map((item) => (
+							{moreItems.map((item) => (
 								<li key={item.href}>
 									<SheetLink
 										item={item}
@@ -134,12 +163,37 @@ export function BottomTabBar({ className }: { className?: string }) {
 					)}
 
 					<div className="mt-3 border-t border-border pt-3">
-						{/* Stays open on tap so the change is visible right away */}
+						<p className="truncate px-3 pb-1 text-sm text-muted-foreground">
+							{user.name || user.email}
+						</p>
 						<button
 							type="button"
-							onClick={toggleTheme}
-							className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-base font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							onClick={() => openAccountDialog("changePassword")}
+							className={ROW_CLASS}
 						>
+							<KeyRound className="size-5 shrink-0" aria-hidden="true" />
+							{translations.auth.userMenu.changePassword}
+						</button>
+						<button
+							type="button"
+							onClick={() => openAccountDialog("sessions")}
+							className={ROW_CLASS}
+						>
+							<MonitorSmartphone
+								className="size-5 shrink-0"
+								aria-hidden="true"
+							/>
+							{translations.auth.userMenu.sessions}
+						</button>
+						<button type="button" onClick={handleSignOut} className={ROW_CLASS}>
+							<LogOut className="size-5 shrink-0" aria-hidden="true" />
+							{translations.auth.userMenu.signOut}
+						</button>
+					</div>
+
+					<div className="mt-3 border-t border-border pt-3">
+						{/* Stays open on tap so the change is visible right away */}
+						<button type="button" onClick={toggleTheme} className={ROW_CLASS}>
 							{isDark ? (
 								<Sun className="size-5 shrink-0" aria-hidden="true" />
 							) : (
@@ -152,6 +206,11 @@ export function BottomTabBar({ className }: { className?: string }) {
 					</div>
 				</SheetContent>
 			</Sheet>
+
+			<AccountDialogs
+				open={accountDialog}
+				onClose={() => setAccountDialog(null)}
+			/>
 		</nav>
 	)
 }

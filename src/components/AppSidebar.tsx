@@ -6,13 +6,15 @@ import { usePathname } from "next/navigation"
 import { useEffect, useId, useState } from "react"
 import { translations } from "@/constants/translations"
 import {
+	getNavGroups,
 	isNavItemActive,
 	isNavItemWithinActive,
-	NAV_GROUPS,
 	type NavItem
 } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { useCurrentUser } from "@/providers/session-provider"
 import { useTheme } from "@/providers/theme-provider"
+import { UserMenu } from "./UserMenu"
 
 const ITEM_CLASS =
 	"flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium no-underline transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -150,6 +152,7 @@ function SidebarItem({
 export function AppSidebar({ className }: { className?: string }) {
 	const pathname = usePathname()
 	const groupId = useId()
+	const { isAdmin } = useCurrentUser()
 
 	return (
 		<aside
@@ -174,7 +177,7 @@ export function AppSidebar({ className }: { className?: string }) {
 				aria-label={translations.navigation.mainLabel}
 				className="flex-1 overflow-y-auto"
 			>
-				{NAV_GROUPS.map((group) => {
+				{getNavGroups(isAdmin).map((group) => {
 					const titleId = `${groupId}-${group.id}`
 					return (
 						<div key={group.id}>
@@ -199,6 +202,7 @@ export function AppSidebar({ className }: { className?: string }) {
 			</nav>
 
 			<ThemeToggle />
+			<UserMenu />
 		</aside>
 	)
 }

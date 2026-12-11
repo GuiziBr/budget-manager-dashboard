@@ -143,8 +143,8 @@ export const isNavItemActive = (pathname: string | null, href: string) =>
 export const isNavItemWithinActive = (pathname: string | null, href: string) =>
 	pathname === href || !!pathname?.startsWith(`${href}/`)
 
-export const isMoreTabActive = (pathname: string | null) =>
-	MORE_NAV_ITEMS.some((item) => isNavItemActive(pathname, item.href))
+export const isMoreTabActive = (pathname: string | null, isAdmin = true) =>
+	getMoreNavItems(isAdmin).some((item) => isNavItemActive(pathname, item.href))
 
 /** A section page keeps its parent's title: "Management", not the section's name. */
 export const getPageTitle = (pathname: string | null) =>
