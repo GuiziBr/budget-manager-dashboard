@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fetchSessionUser, parseSessionUser } from "./server-session"
+import {
+	fetchSessionUser,
+	getServerSession,
+	parseSessionUser
+} from "./server-session"
+
+vi.mock("next/headers", () => ({
+	cookies: async () => ({ toString: () => "better-auth.session_token=abc" })
+}))
 
 const user = {
 	id: "u1",
@@ -114,5 +122,19 @@ describe("fetchSessionUser", () => {
 	it("returns null when the API is unreachable", async () => {
 		vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("down"))
 		await expect(fetchSessionUser("a=b")).resolves.toBeNull()
+	})
+})
+
+describe("getServerSession", () => {
+	it("looks the session up with the request cookies", async () => {
+		const fetchMock = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValue(Response.json({ user }))
+
+		await expect(getServerSession()).resolves.toMatchObject({ id: "u1" })
+
+		expect(fetchMock.mock.calls[0][1]).toMatchObject({
+			headers: { cookie: "better-auth.session_token=abc" }
+		})
 	})
 })

@@ -5,7 +5,9 @@ import { API_BASE_URL } from "./constants"
 export class ApiError extends Error {
 	constructor(
 		message: string,
-		public readonly status: number
+		public readonly status: number,
+		/** Machine-readable reason, set by the auth routes (`{ message, code }`). */
+		public readonly code?: string
 	) {
 		super(message)
 		this.name = "ApiError"

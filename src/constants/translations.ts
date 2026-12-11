@@ -661,6 +661,7 @@ export const translations = {
 			signedInAt: "Signed in {date}",
 			revoke: "Sign out",
 			revokeOthers: "Sign out other devices",
+			loading: "Loading sessions",
 			empty: "No active sessions.",
 			loadFailed: "Couldn't load your sessions. Try again.",
 			revokeFailed: "Couldn't sign out that device. Try again.",
