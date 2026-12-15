@@ -34,7 +34,7 @@ describe("useSignOut", () => {
 		expect(refresh).toHaveBeenCalledOnce()
 	})
 
-	it("still clears the data and leaves when the call throws", async () => {
+	it("stays put and keeps the data when the call throws", async () => {
 		signOut.mockRejectedValue(new Error("network"))
 		const { wrapper, queryClient } = createQueryWrapper()
 		queryClient.setQueryData(["expenses"], [1])
@@ -42,7 +42,21 @@ describe("useSignOut", () => {
 
 		await expect(result.current()).rejects.toThrow("network")
 
-		expect(queryClient.getQueryData(["expenses"])).toBeUndefined()
-		expect(replace).toHaveBeenCalledWith("/login")
+		expect(queryClient.getQueryData(["expenses"])).toEqual([1])
+		expect(replace).not.toHaveBeenCalled()
+		expect(refresh).not.toHaveBeenCalled()
+	})
+
+	it("throws the error when the API answers with one", async () => {
+		const error = { status: 500, message: "boom" }
+		signOut.mockResolvedValue({ data: null, error })
+		const { wrapper, queryClient } = createQueryWrapper()
+		queryClient.setQueryData(["expenses"], [1])
+		const { result } = renderHook(() => useSignOut(), { wrapper })
+
+		await expect(result.current()).rejects.toBe(error)
+
+		expect(queryClient.getQueryData(["expenses"])).toEqual([1])
+		expect(replace).not.toHaveBeenCalled()
 	})
 })
