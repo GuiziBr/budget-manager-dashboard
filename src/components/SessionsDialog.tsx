@@ -25,10 +25,15 @@ const t = translations.auth.sessions
 interface SessionsDialogProps {
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	onCloseAutoFocus?: (event: Event) => void
 }
 
 /** The devices signed in to the account, with sign-out for one or for all the others. */
-export function SessionsDialog({ open, onOpenChange }: SessionsDialogProps) {
+export function SessionsDialog({
+	open,
+	onOpenChange,
+	onCloseAutoFocus
+}: SessionsDialogProps) {
 	const { data, isPending, isError, refetch } = useAuthSessions(open)
 	const revoke = useRevokeSession()
 	const revokeOthers = useRevokeOtherSessions()
@@ -49,7 +54,10 @@ export function SessionsDialog({ open, onOpenChange }: SessionsDialogProps) {
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-[480px]">
+			<DialogContent
+				className="sm:max-w-[480px]"
+				onCloseAutoFocus={onCloseAutoFocus}
+			>
 				<DialogHeader>
 					<DialogTitle>{t.title}</DialogTitle>
 					<DialogDescription>{t.description}</DialogDescription>

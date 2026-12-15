@@ -19,13 +19,23 @@ export function unwrapAuth<T>(result: {
 	error: AuthClientError | null
 }): T {
 	if (result.error || result.data === null) {
-		throw new ApiError(
-			result.error?.message ?? "",
-			result.error?.status ?? 500,
-			result.error?.code
-		)
+		throw toApiError(result.error)
 	}
 	return result.data
+}
+
+export function toApiError(
+	error: AuthClientError | null | undefined
+): ApiError {
+	return new ApiError(error?.message ?? "", error?.status ?? 500, error?.code)
+}
+
+/** Better Auth can answer 200 with `{ status: false }` when the session is still there. */
+export function requireRevoked<T extends { status?: boolean }>(result: T): T {
+	if (result.status === false) {
+		throw new ApiError("Session was not revoked", 500)
+	}
+	return result
 }
 
 /** A short device label from a user agent string, e.g. "Chrome on macOS". */

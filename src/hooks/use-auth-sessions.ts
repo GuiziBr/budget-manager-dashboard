@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { authClient } from "@/lib/auth-client"
 import {
 	type ActiveSession,
+	requireRevoked,
 	sortSessions,
+	toApiError,
 	unwrapAuth
 } from "@/lib/auth-session"
 
@@ -25,11 +27,12 @@ export function useAuthSessions(enabled: boolean) {
 				authClient.listSessions(),
 				authClient.getSession()
 			])
+			const sessions = unwrapAuth(list) as ActiveSession[]
+			// A failed lookup must not look like "no current session": the dialog would
+			// then offer to revoke this device. A signed-out `null` body stays valid.
+			if (current.error) throw toApiError(current.error)
 			const currentId = current.data?.session.id
-			return {
-				currentId,
-				sessions: sortSessions(unwrapAuth(list) as ActiveSession[], currentId)
-			}
+			return { currentId, sessions: sortSessions(sessions, currentId) }
 		}
 	})
 }
@@ -39,7 +42,7 @@ export function useRevokeSession() {
 
 	return useMutation({
 		mutationFn: async (token: string) =>
-			unwrapAuth(await authClient.revokeSession({ token })),
+			requireRevoked(unwrapAuth(await authClient.revokeSession({ token }))),
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: AUTH_SESSIONS_QUERY_KEY })
 	})
@@ -49,7 +52,8 @@ export function useRevokeOtherSessions() {
 	const queryClient = useQueryClient()
 
 	return useMutation({
-		mutationFn: async () => unwrapAuth(await authClient.revokeOtherSessions()),
+		mutationFn: async () =>
+			requireRevoked(unwrapAuth(await authClient.revokeOtherSessions())),
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: AUTH_SESSIONS_QUERY_KEY })
 	})

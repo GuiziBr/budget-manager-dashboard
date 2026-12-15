@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { ApiError } from "./api"
-import { describeDevice, sortSessions, unwrapAuth } from "./auth-session"
+import {
+	describeDevice,
+	requireRevoked,
+	sortSessions,
+	toApiError,
+	unwrapAuth
+} from "./auth-session"
 
 describe("unwrapAuth", () => {
 	it("returns the data", () => {
@@ -101,5 +107,25 @@ describe("sortSessions", () => {
 			"current"
 		)
 		expect(sorted[0].id).toBe("current")
+	})
+})
+
+describe("toApiError", () => {
+	it("keeps the status and code, defaulting to a server error", () => {
+		const error = toApiError({ status: 403, code: "X", message: "no" })
+		expect(error).toBeInstanceOf(ApiError)
+		expect([error.status, error.code, error.message]).toEqual([403, "X", "no"])
+		expect(toApiError(null).status).toBe(500)
+	})
+})
+
+describe("requireRevoked", () => {
+	it("passes a true or missing status through", () => {
+		expect(requireRevoked({ status: true })).toEqual({ status: true })
+		expect(requireRevoked({})).toEqual({})
+	})
+
+	it("rejects status false, which Better Auth answers with HTTP 200", () => {
+		expect(() => requireRevoked({ status: false })).toThrow(ApiError)
 	})
 })

@@ -204,4 +204,53 @@ describe("SessionsDialog", () => {
 		expect(screen.queryByText("This device")).toBeNull()
 		expect(items).toHaveLength(3)
 	})
+
+	it("does not list sessions when the current one cannot be read", async () => {
+		mocks.getSession.mockResolvedValue({
+			data: null,
+			error: { status: 500, message: "boom" }
+		})
+		setup()
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Couldn't load your sessions. Try again."
+		)
+		expect(screen.queryByRole("listitem")).toBeNull()
+	})
+
+	it("treats status false as a failed revoke", async () => {
+		mocks.revokeSession.mockResolvedValue({
+			data: { status: false },
+			error: null
+		})
+		const user = userEvent.setup()
+		setup()
+		const items = await screen.findAllByRole("listitem")
+
+		await user.click(within(items[1]).getByRole("button", { name: "Sign out" }))
+
+		await waitFor(() =>
+			expect(mocks.toastError).toHaveBeenCalledWith(
+				"Couldn't sign out that device. Try again."
+			)
+		)
+		expect(mocks.toastSuccess).not.toHaveBeenCalled()
+	})
+
+	it("treats status false as failing to sign out the others", async () => {
+		mocks.revokeOtherSessions.mockResolvedValue({
+			data: { status: false },
+			error: null
+		})
+		const user = userEvent.setup()
+		setup()
+		await screen.findAllByRole("listitem")
+
+		await user.click(
+			screen.getByRole("button", { name: "Sign out other devices" })
+		)
+
+		await waitFor(() => expect(mocks.toastError).toHaveBeenCalled())
+		expect(mocks.toastSuccess).not.toHaveBeenCalled()
+	})
 })
