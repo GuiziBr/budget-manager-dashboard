@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -38,7 +38,6 @@ export function ChangePasswordDialog({
 	open,
 	onOpenChange
 }: ChangePasswordDialogProps) {
-	const [formError, setFormError] = useState<string>()
 	const {
 		register,
 		handleSubmit,
@@ -54,7 +53,6 @@ export function ChangePasswordDialog({
 	useEffect(() => {
 		if (open) {
 			reset(EMPTY_CHANGE_PASSWORD)
-			setFormError(undefined)
 		}
 	}, [open, reset])
 
@@ -75,7 +73,6 @@ export function ChangePasswordDialog({
 	})
 
 	const submit = handleSubmit(async (values) => {
-		setFormError(undefined)
 		try {
 			await changePassword.mutateAsync(values)
 		} catch (error) {
@@ -83,7 +80,7 @@ export function ChangePasswordDialog({
 			if (described.kind === "wrongCurrentPassword") {
 				setError("currentPassword", { message: described.message })
 			}
-			setFormError(described.message)
+			toast.error(described.message)
 			return
 		}
 
@@ -133,12 +130,6 @@ export function ChangePasswordDialog({
 							{...register("confirmPassword")}
 						/>
 					</FormField>
-
-					{formError && (
-						<p role="alert" className="text-sm text-danger">
-							{formError}
-						</p>
-					)}
 
 					<DialogFooter>
 						<Button

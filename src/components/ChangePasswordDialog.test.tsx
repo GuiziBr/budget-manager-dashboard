@@ -5,13 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createQueryWrapper } from "@/test/query-wrapper"
 import { ChangePasswordDialog } from "./ChangePasswordDialog"
 
-const { changePassword, toastSuccess } = vi.hoisted(() => ({
+const { changePassword, toastSuccess, toastError } = vi.hoisted(() => ({
+	toastError: vi.fn(),
 	changePassword: vi.fn(),
 	toastSuccess: vi.fn()
 }))
 
 vi.mock("@/lib/auth-client", () => ({ authClient: { changePassword } }))
-vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }))
+vi.mock("sonner", () => ({
+	toast: { success: toastSuccess, error: toastError }
+}))
 
 beforeEach(() => {
 	vi.clearAllMocks()
@@ -70,9 +73,11 @@ describe("ChangePasswordDialog", () => {
 
 		await fill()
 
-		expect(
-			(await screen.findAllByText("Your current password is incorrect.")).length
-		).toBeGreaterThan(0)
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith(
+				"Your current password is incorrect."
+			)
+		)
 		expect(screen.getByLabelText("Current password")).toHaveAttribute(
 			"aria-invalid",
 			"true"
@@ -86,9 +91,11 @@ describe("ChangePasswordDialog", () => {
 
 		await fill()
 
-		expect(
-			await screen.findAllByText("Your session expired. Sign in again.")
-		).not.toHaveLength(0)
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith(
+				"Your session expired. Sign in again."
+			)
+		)
 	})
 
 	it("shows the generic message when the request throws", async () => {
@@ -97,9 +104,11 @@ describe("ChangePasswordDialog", () => {
 
 		await fill()
 
-		expect(
-			(await screen.findAllByText("Something went wrong. Try again.")).length
-		).toBeGreaterThan(0)
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith(
+				"Something went wrong. Try again."
+			)
+		)
 	})
 
 	it("does not call the API when the confirmation differs", async () => {
@@ -131,12 +140,15 @@ describe("ChangePasswordDialog", () => {
 			{ wrapper }
 		)
 		await fill()
-		await screen.findAllByText("Your current password is incorrect.")
+		await waitFor(() => expect(toastError).toHaveBeenCalled())
 
 		rerender(<ChangePasswordDialog open={false} onOpenChange={onOpenChange} />)
 		rerender(<ChangePasswordDialog open onOpenChange={onOpenChange} />)
 
 		expect(await screen.findByLabelText("Current password")).toHaveValue("")
-		expect(screen.queryByText("Your current password is incorrect.")).toBeNull()
+		expect(screen.getByLabelText("Current password")).not.toHaveAttribute(
+			"aria-invalid",
+			"true"
+		)
 	})
 })

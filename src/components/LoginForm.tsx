@@ -5,6 +5,7 @@ import { Eye, EyeOff, Loader2, Moon, Sun, Wallet } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -20,12 +21,16 @@ const t = translations.auth.login
 
 const INVALID_CLASS = "border-danger"
 
+/** The line is always there, so showing or clearing a message never moves the fields below. */
 function FieldError({ id, message }: { id: string; message?: string }) {
-	if (!message) return null
 	return (
-		<p id={id} role="alert" className="text-sm text-danger">
-			{message}
-		</p>
+		<div className="min-h-5">
+			{message && (
+				<p id={id} role="alert" className="text-sm leading-5 text-danger">
+					{message}
+				</p>
+			)}
+		</div>
 	)
 }
 
@@ -33,7 +38,6 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 export function LoginForm({ next }: { next?: string }) {
 	const router = useRouter()
 	const { theme, toggleTheme } = useTheme()
-	const [formError, setFormError] = useState<string>()
 	const [showPassword, setShowPassword] = useState(false)
 	const {
 		register,
@@ -47,15 +51,14 @@ export function LoginForm({ next }: { next?: string }) {
 	const ThemeIcon = isDark ? Sun : Moon
 
 	const submit = handleSubmit(async ({ email, password }) => {
-		setFormError(undefined)
 		try {
 			const { error } = await authClient.signIn.email({ email, password })
 			if (error) {
-				setFormError(describeAuthError(error).message)
+				toast.error(describeAuthError(error).message)
 				return
 			}
 		} catch {
-			setFormError(translations.auth.errors.generic)
+			toast.error(translations.auth.errors.generic)
 			return
 		}
 
@@ -87,7 +90,7 @@ export function LoginForm({ next }: { next?: string }) {
 					{t.description}
 				</p>
 
-				<form onSubmit={submit} noValidate className="flex flex-col gap-5">
+				<form onSubmit={submit} noValidate className="flex flex-col gap-2">
 					<FormField id="login-email" label={t.email}>
 						<Input
 							id="login-email"
@@ -139,16 +142,10 @@ export function LoginForm({ next }: { next?: string }) {
 						/>
 					</FormField>
 
-					{formError && (
-						<p role="alert" className="text-sm text-danger">
-							{formError}
-						</p>
-					)}
-
 					<Button
 						type="submit"
 						size="lg"
-						className="h-11"
+						className="mt-3 h-11"
 						disabled={isSubmitting}
 					>
 						{isSubmitting && (

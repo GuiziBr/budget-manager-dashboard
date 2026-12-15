@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ThemeProvider } from "@/providers/theme-provider"
 import { LoginForm } from "./LoginForm"
 
-const { signInEmail, replace, refresh } = vi.hoisted(() => ({
+const { signInEmail, replace, refresh, toastError } = vi.hoisted(() => ({
+	toastError: vi.fn(),
 	signInEmail: vi.fn(),
 	replace: vi.fn(),
 	refresh: vi.fn()
@@ -14,6 +15,7 @@ const { signInEmail, replace, refresh } = vi.hoisted(() => ({
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { signIn: { email: signInEmail } }
 }))
+vi.mock("sonner", () => ({ toast: { error: toastError } }))
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({ replace, refresh })
 }))
@@ -80,7 +82,7 @@ describe("LoginForm", () => {
 		await waitFor(() => expect(replace).toHaveBeenCalledWith("/month"))
 	})
 
-	it("shows one generic message for bad credentials", async () => {
+	it("shows one generic toast for bad credentials", async () => {
 		signInEmail.mockResolvedValue({
 			data: null,
 			error: { status: 401, code: "INVALID_EMAIL_OR_PASSWORD", message: "x" }
@@ -89,8 +91,8 @@ describe("LoginForm", () => {
 
 		await fill()
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"Invalid email or password."
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith("Invalid email or password.")
 		)
 		expect(replace).not.toHaveBeenCalled()
 	})
@@ -101,19 +103,23 @@ describe("LoginForm", () => {
 
 		await fill()
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"Too many attempts. Wait a minute and try again."
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith(
+				"Too many attempts. Wait a minute and try again."
+			)
 		)
 	})
 
-	it("shows the generic message when the request fails", async () => {
+	it("shows the generic message in a toast when the request fails", async () => {
 		signInEmail.mockRejectedValue(new TypeError("network"))
 		renderForm()
 
 		await fill()
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"Something went wrong. Try again."
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith(
+				"Something went wrong. Try again."
+			)
 		)
 	})
 
@@ -173,5 +179,17 @@ describe("LoginForm", () => {
 		expect(
 			screen.getByRole("button", { name: "Switch to dark theme" })
 		).toBeVisible()
+	})
+
+	it("keeps a line for each field message so the form does not move", async () => {
+		const user = userEvent.setup()
+		renderForm()
+		const before = document.querySelectorAll(".min-h-5").length
+
+		await user.click(screen.getByRole("button", { name: "Sign in" }))
+		await screen.findByText("Enter your email.")
+
+		expect(before).toBe(2)
+		expect(document.querySelectorAll(".min-h-5")).toHaveLength(2)
 	})
 })
