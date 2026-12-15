@@ -30,6 +30,7 @@ export type ApiErrorKind =
 	| "reactivateBlocked"
 	| "duplicateName"
 	| "inUse"
+	| "forbidden"
 	| "lookupItemGone"
 	| "alreadyDeleted"
 	| "monthExists"
@@ -107,6 +108,10 @@ function describeLookupError(
 	const { lookup, name } = context
 	const names = errors.lookup.names[lookup]
 	const status = error instanceof ApiError ? error.status : undefined
+
+	if (status === 403) {
+		return { kind: "forbidden", message: errors.lookup.forbidden }
+	}
 
 	if (context.action === "saveLookup") {
 		if (status === 409) {

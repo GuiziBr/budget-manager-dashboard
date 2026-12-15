@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ApiError, api } from "@/lib/api"
 import { LOOKUP_STALE_TIME_MS } from "@/lib/constants"
 import { RECURRING_EXPENSES_QUERY_KEY } from "@/lib/query-keys"
+import { shouldRetryQuery } from "@/lib/session-expiry"
 import type { Id, RecurringExpense, UpdateRecurringExpenseInput } from "@/types"
 import { EXPENSES_QUERY_KEY } from "./use-expenses"
 
@@ -28,7 +29,9 @@ export function useRecurringExpense(id: Id | undefined) {
 		enabled: id !== undefined,
 		staleTime: LOOKUP_STALE_TIME_MS,
 		// A deleted bill stays deleted: no point asking again
-		retry: (failures, error) => !isBillDeleted(error) && failures < 3
+		// An expired session (401) is not retried either, so the redirect to login is immediate
+		retry: (failures, error) =>
+			!isBillDeleted(error) && shouldRetryQuery(failures, error)
 	})
 }
 

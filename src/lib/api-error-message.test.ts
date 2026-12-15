@@ -260,6 +260,13 @@ describe.each(LOOKUPS)("saving a %s", (lookup, item, withArticle) => {
 		})
 	})
 
+	it("403 says the user may not change it", () => {
+		expect(describeApiError(new ApiError("no", 403), ctx)).toEqual({
+			kind: "forbidden",
+			message: "You don't have permission to change this."
+		})
+	})
+
 	it("404 says it no longer exists", () => {
 		expect(describeApiError(new ApiError("gone", 404), ctx)).toEqual({
 			kind: "lookupItemGone",
@@ -284,6 +291,13 @@ describe.each(LOOKUPS)("saving a %s", (lookup, item, withArticle) => {
 describe.each(LOOKUPS)("deleting a %s", (lookup, item) => {
 	const ctx = { action: "deleteLookup", lookup, name: "Nubank" } as const
 	const failed = `Couldn't delete the ${item}. Try again.`
+
+	it("403 says the user may not change it", () => {
+		expect(describeApiError(new ApiError("no", 403), ctx)).toEqual({
+			kind: "forbidden",
+			message: "You don't have permission to change this."
+		})
+	})
 
 	it("409 says it is still in use", () => {
 		const envelopes = lookup === "category" ? " or envelope" : ""

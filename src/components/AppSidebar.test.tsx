@@ -1,21 +1,37 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ThemeProvider } from "@/providers/theme-provider"
+import { createSessionWrapper, REGULAR_USER } from "@/test/session"
 import { AppSidebar } from "./AppSidebar"
 
 const pathname = vi.hoisted(() => ({ current: "/month" }))
-vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
+const signOut = vi.hoisted(() => vi.fn())
+vi.mock("next/navigation", () => ({
+	usePathname: () => pathname.current,
+	useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() })
+}))
+vi.mock("@/lib/auth-client", () => ({
+	authClient: {
+		signOut,
+		listSessions: vi.fn().mockResolvedValue({ data: [], error: null }),
+		getSession: vi.fn().mockResolvedValue({ data: null, error: null })
+	}
+}))
 
-const setup = () =>
-	render(
+const setup = (user?: Parameters<typeof createSessionWrapper>[0]) => {
+	const { wrapper } = createSessionWrapper(user)
+	return render(
 		<ThemeProvider>
 			<AppSidebar />
-		</ThemeProvider>
+		</ThemeProvider>,
+		{ wrapper }
 	)
+}
 
 beforeEach(() => {
+	signOut.mockReset().mockResolvedValue({ data: { success: true } })
 	pathname.current = "/month"
 	window.localStorage.clear()
 	document.documentElement.className = "dark"
@@ -151,5 +167,112 @@ describe("AppSidebar", () => {
 		expect(
 			screen.getByRole("button", { name: "Switch to dark theme" })
 		).toBeVisible()
+	})
+
+	it("hides Management from a regular user", () => {
+		setup(REGULAR_USER)
+
+		expect(screen.getByRole("link", { name: "Month" })).toBeVisible()
+		expect(screen.queryByRole("button", { name: /Management/ })).toBeNull()
+	})
+
+	it("shows who is signed in and the account menu", async () => {
+		const user = userEvent.setup()
+		setup()
+
+		expect(screen.getByText("Ada Admin")).toBeVisible()
+		expect(screen.getByText("ada@example.com")).toBeVisible()
+
+		await user.click(screen.getByRole("button", { name: "Account" }))
+
+		expect(
+			await screen.findByRole("menuitem", { name: "Change password" })
+		).toBeVisible()
+		expect(
+			screen.getByRole("menuitem", { name: "Active sessions" })
+		).toBeVisible()
+		expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible()
+	})
+
+	it("signs out from the account menu", async () => {
+		const user = userEvent.setup()
+		setup()
+
+		await user.click(screen.getByRole("button", { name: "Account" }))
+		await user.click(await screen.findByRole("menuitem", { name: "Sign out" }))
+
+		expect(signOut).toHaveBeenCalledOnce()
+	})
+
+	it("opens the change password dialog from the account menu", async () => {
+		const user = userEvent.setup()
+		setup()
+
+		await user.click(screen.getByRole("button", { name: "Account" }))
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Change password" })
+		)
+
+		expect(
+			await screen.findByRole("dialog", { name: "Change password" })
+		).toBeVisible()
+	})
+
+	it("opens the sessions dialog from the account menu", async () => {
+		const user = userEvent.setup()
+		setup()
+
+		await user.click(screen.getByRole("button", { name: "Account" }))
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Active sessions" })
+		)
+
+		expect(
+			await screen.findByRole("dialog", { name: "Active sessions" })
+		).toBeVisible()
+	})
+
+	it("falls back to the email when the user has no name", () => {
+		setup({ ...REGULAR_USER, name: "" })
+
+		expect(screen.getByText("rita@example.com")).toBeVisible()
+	})
+
+	it("says so when signing out fails", async () => {
+		signOut.mockRejectedValue(new Error("network"))
+		const user = userEvent.setup()
+		setup()
+
+		await user.click(screen.getByRole("button", { name: "Account" }))
+		await user.click(await screen.findByRole("menuitem", { name: "Sign out" }))
+
+		expect(signOut).toHaveBeenCalledOnce()
+	})
+
+	it("closes an account dialog with Cancel", async () => {
+		const user = userEvent.setup()
+		setup()
+
+		await user.click(screen.getByRole("button", { name: "Account" }))
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Change password" })
+		)
+		await user.click(await screen.findByRole("button", { name: "Cancel" }))
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+	})
+
+	it("gives focus back to the Account button when a dialog closes", async () => {
+		const user = userEvent.setup()
+		setup()
+		const account = screen.getByRole("button", { name: "Account" })
+
+		await user.click(account)
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Active sessions" })
+		)
+		await user.keyboard("{Escape}")
+
+		await waitFor(() => expect(account).toHaveFocus())
 	})
 })

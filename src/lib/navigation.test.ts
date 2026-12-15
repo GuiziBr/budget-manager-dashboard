@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest"
 import {
 	DEFAULT_PATH,
 	findSettingsSection,
+	getMainNavItems,
+	getMobileTabItems,
+	getMoreNavItems,
+	getNavGroups,
 	getPageTitle,
 	isMoreTabActive,
 	isNavItemActive,
@@ -11,6 +15,7 @@ import {
 	MOBILE_TAB_ITEMS,
 	MONTH_PATH,
 	monthHref,
+	NAV_GROUPS,
 	RECURRING_PATH,
 	SETTINGS_PATH,
 	SETTINGS_SECTIONS
@@ -97,5 +102,38 @@ describe("navigation", () => {
 describe("monthHref", () => {
 	it("builds the month address with a padded month", () => {
 		expect(monthHref({ year: 2026, month: 3 })).toBe("/month?period=2026-03")
+	})
+})
+
+describe("role-aware navigation", () => {
+	it("gives admins every item", () => {
+		expect(getMainNavItems(true)).toEqual(MAIN_NAV_ITEMS)
+		expect(getNavGroups(true)).toEqual(NAV_GROUPS)
+		expect(getMobileTabItems(true)).toEqual(MOBILE_TAB_ITEMS)
+		expect(getMoreNavItems(true)).toEqual([])
+	})
+
+	it("hides Management from non-admins", () => {
+		expect(getMainNavItems(false).map((item) => item.href)).toEqual([
+			MONTH_PATH,
+			RECURRING_PATH
+		])
+		expect(getMobileTabItems(false).map((item) => item.href)).toEqual([
+			MONTH_PATH,
+			RECURRING_PATH
+		])
+		expect(getMoreNavItems(false)).toEqual([])
+		expect(getNavGroups(false)[0].items.map((item) => item.href)).toEqual([
+			MONTH_PATH,
+			RECURRING_PATH
+		])
+	})
+
+	it("drops a group left without items", () => {
+		const only = NAV_GROUPS[0].items.filter((item) => item.adminOnly)
+		expect(only).toHaveLength(1)
+		expect(getNavGroups(false).every((group) => group.items.length > 0)).toBe(
+			true
+		)
 	})
 })

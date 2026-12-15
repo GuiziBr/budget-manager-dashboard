@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { api } from "@/lib/api"
+import { ApiError, api } from "@/lib/api"
 import { createQueryWrapper } from "@/test/query-wrapper"
 import { EXPENSES_QUERY_KEY } from "./use-expenses"
 import {
@@ -43,6 +43,35 @@ describe("useRecurringExpense", () => {
 		expect(result.current.data).toEqual(bill)
 		expect(get).toHaveBeenCalledWith("recurring-expenses/r1")
 	})
+
+	it.each([
+		[401, 1],
+		[404, 1],
+		[500, 2]
+	])(
+		"a %i answer is asked %i time(s) before giving up the first retry",
+		async (status, calls) => {
+			const get = vi
+				.spyOn(api, "get")
+				.mockRejectedValue(new ApiError("x", status))
+			const { wrapper } = createQueryWrapper()
+			const { result } = renderHook(() => useRecurringExpense("r1"), {
+				wrapper
+			})
+
+			await waitFor(() =>
+				expect(get.mock.calls.length).toBeGreaterThanOrEqual(1)
+			)
+			if (status === 500) {
+				await waitFor(() => expect(get).toHaveBeenCalledTimes(calls), {
+					timeout: 3000
+				})
+			} else {
+				await waitFor(() => expect(result.current.isError).toBe(true))
+				expect(get).toHaveBeenCalledTimes(calls)
+			}
+		}
+	)
 
 	it("does not request anything without an id", () => {
 		const get = vi.spyOn(api, "get")
