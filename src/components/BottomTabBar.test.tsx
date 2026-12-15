@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ThemeProvider } from "@/providers/theme-provider"
@@ -8,6 +8,8 @@ import { BottomTabBar } from "./BottomTabBar"
 
 const pathname = vi.hoisted(() => ({ current: "/month" }))
 const signOut = vi.hoisted(() => vi.fn())
+const toastError = vi.hoisted(() => vi.fn())
+vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }))
 vi.mock("next/navigation", () => ({
 	usePathname: () => pathname.current,
 	useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() })
@@ -27,6 +29,7 @@ const setup = (user?: Parameters<typeof createSessionWrapper>[0]) => {
 }
 
 beforeEach(() => {
+	toastError.mockReset()
 	signOut.mockReset().mockResolvedValue({ data: { success: true } })
 	pathname.current = "/month"
 	window.localStorage.clear()
@@ -134,5 +137,22 @@ describe("BottomTabBar", () => {
 		await user.click(screen.getByRole("button", { name: "Sign out" }))
 
 		expect(signOut).toHaveBeenCalledOnce()
+		await waitFor(() =>
+			expect(toastError).toHaveBeenCalledWith(
+				"Something went wrong. Try again."
+			)
+		)
+	})
+
+	it("gives focus back to More when an account dialog closes", async () => {
+		const user = userEvent.setup()
+		setup()
+		const more = screen.getByRole("button", { name: "More" })
+
+		await user.click(more)
+		await user.click(screen.getByRole("button", { name: "Change password" }))
+		await user.click(await screen.findByRole("button", { name: "Cancel" }))
+
+		await waitFor(() => expect(more).toHaveFocus())
 	})
 })

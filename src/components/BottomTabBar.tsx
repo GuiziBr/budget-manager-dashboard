@@ -10,7 +10,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import {
 	Sheet,
@@ -85,6 +85,7 @@ export function BottomTabBar({ className }: { className?: string }) {
 	const { user, isAdmin } = useCurrentUser()
 	const signOut = useSignOut()
 	const [accountDialog, setAccountDialog] = useState<AccountDialog | null>(null)
+	const moreButtonRef = useRef<HTMLButtonElement>(null)
 	const tabItems = getMobileTabItems(isAdmin)
 	const moreItems = getMoreNavItems(isAdmin)
 	const isMoreActive = isMoreTabActive(pathname, isAdmin)
@@ -133,6 +134,7 @@ export function BottomTabBar({ className }: { className?: string }) {
 				<SheetTrigger asChild>
 					<button
 						type="button"
+						ref={moreButtonRef}
 						data-active={isMoreActive}
 						className={cn(tabClass(isMoreActive), "cursor-pointer")}
 					>
@@ -212,6 +214,7 @@ export function BottomTabBar({ className }: { className?: string }) {
 			<AccountDialogs
 				open={accountDialog}
 				onClose={() => setAccountDialog(null)}
+				returnFocusRef={moreButtonRef}
 			/>
 		</nav>
 	)

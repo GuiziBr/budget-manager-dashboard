@@ -33,11 +33,13 @@ const t = translations.auth.changePassword
 interface ChangePasswordDialogProps {
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	onCloseAutoFocus?: (event: Event) => void
 }
 
 export function ChangePasswordDialog({
 	open,
-	onOpenChange
+	onOpenChange,
+	onCloseAutoFocus
 }: ChangePasswordDialogProps) {
 	const {
 		register,
@@ -94,7 +96,10 @@ export function ChangePasswordDialog({
 			open={open}
 			onOpenChange={(next) => !isSubmitting && onOpenChange(next)}
 		>
-			<DialogContent className="sm:max-w-[425px]">
+			<DialogContent
+				className="sm:max-w-[425px]"
+				onCloseAutoFocus={onCloseAutoFocus}
+			>
 				<DialogHeader>
 					<DialogTitle>{t.title}</DialogTitle>
 					<DialogDescription>{t.description}</DialogDescription>

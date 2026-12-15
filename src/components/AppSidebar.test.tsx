@@ -261,4 +261,18 @@ describe("AppSidebar", () => {
 
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
 	})
+
+	it("gives focus back to the Account button when a dialog closes", async () => {
+		const user = userEvent.setup()
+		setup()
+		const account = screen.getByRole("button", { name: "Account" })
+
+		await user.click(account)
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Active sessions" })
+		)
+		await user.keyboard("{Escape}")
+
+		await waitFor(() => expect(account).toHaveFocus())
+	})
 })

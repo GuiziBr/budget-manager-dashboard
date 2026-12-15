@@ -6,7 +6,7 @@ import {
 	LogOut,
 	MonitorSmartphone
 } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import {
 	DropdownMenu,
@@ -28,6 +28,7 @@ export function UserMenu() {
 	const { user } = useCurrentUser()
 	const signOut = useSignOut()
 	const [dialog, setDialog] = useState<AccountDialog | null>(null)
+	const accountButtonRef = useRef<HTMLButtonElement>(null)
 
 	const handleSignOut = () =>
 		signOut().catch(() => toast.error(translations.auth.errors.generic))
@@ -38,6 +39,7 @@ export function UserMenu() {
 				<DropdownMenuTrigger asChild>
 					<button
 						type="button"
+						ref={accountButtonRef}
 						aria-label={t.label}
 						className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
 					>
@@ -75,7 +77,11 @@ export function UserMenu() {
 				</DropdownMenuContent>
 			</DropdownMenu>
 
-			<AccountDialogs open={dialog} onClose={() => setDialog(null)} />
+			<AccountDialogs
+				open={dialog}
+				onClose={() => setDialog(null)}
+				returnFocusRef={accountButtonRef}
+			/>
 		</>
 	)
 }
