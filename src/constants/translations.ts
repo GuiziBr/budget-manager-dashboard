@@ -629,7 +629,6 @@ export const translations = {
 			password: "Password",
 			submit: "Sign in",
 			submitting: "Signing in...",
-			forgotHint: "Contact the administrator to reset your password.",
 			emailRequired: "Enter your email.",
 			emailInvalid: "Enter a valid email.",
 			passwordRequired: "Enter your password."

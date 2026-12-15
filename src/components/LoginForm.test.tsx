@@ -35,13 +35,11 @@ async function fill(email = "dev@example.com", password = "secret-password") {
 }
 
 describe("LoginForm", () => {
-	it("has no sign-up or reset flow, only a hint to contact the administrator", () => {
+	it("has no sign-up or password reset flow", () => {
 		renderForm()
 
-		expect(
-			screen.getByText("Contact the administrator to reset your password.")
-		).toBeVisible()
 		expect(screen.queryByRole("link")).toBeNull()
+		expect(screen.queryByText(/contact the administrator/i)).toBeNull()
 	})
 
 	it("signs in and goes to the requested page", async () => {

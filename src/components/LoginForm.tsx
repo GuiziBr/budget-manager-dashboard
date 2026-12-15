@@ -160,10 +160,6 @@ export function LoginForm({ next }: { next?: string }) {
 						{isSubmitting ? t.submitting : t.submit}
 					</Button>
 				</form>
-
-				<p className="pt-5 text-center text-sm text-muted-foreground">
-					{t.forgotHint}
-				</p>
 			</div>
 
 			<button
