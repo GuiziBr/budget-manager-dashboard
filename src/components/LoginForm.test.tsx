@@ -2,6 +2,7 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { ThemeProvider } from "@/providers/theme-provider"
 import { LoginForm } from "./LoginForm"
 
 const { signInEmail, replace, refresh } = vi.hoisted(() => ({
@@ -19,7 +20,12 @@ vi.mock("next/navigation", () => ({
 
 beforeEach(() => {
 	vi.clearAllMocks()
+	window.localStorage.clear()
+	document.documentElement.className = "dark"
 })
+
+const renderForm = (next?: string) =>
+	render(<LoginForm next={next} />, { wrapper: ThemeProvider })
 
 async function fill(email = "dev@example.com", password = "secret-password") {
 	const user = userEvent.setup()
@@ -30,7 +36,7 @@ async function fill(email = "dev@example.com", password = "secret-password") {
 
 describe("LoginForm", () => {
 	it("has no sign-up or reset flow, only a hint to contact the administrator", () => {
-		render(<LoginForm />)
+		renderForm()
 
 		expect(
 			screen.getByText("Contact the administrator to reset your password.")
@@ -43,7 +49,7 @@ describe("LoginForm", () => {
 			data: { token: "must-be-ignored", user: {} },
 			error: null
 		})
-		render(<LoginForm next="/month?period=2026-03" />)
+		renderForm("/month?period=2026-03")
 
 		await fill()
 
@@ -60,7 +66,7 @@ describe("LoginForm", () => {
 
 	it("goes to the default page without a next path", async () => {
 		signInEmail.mockResolvedValue({ data: {}, error: null })
-		render(<LoginForm />)
+		renderForm()
 
 		await fill()
 
@@ -69,7 +75,7 @@ describe("LoginForm", () => {
 
 	it("never follows an unsafe next path", async () => {
 		signInEmail.mockResolvedValue({ data: {}, error: null })
-		render(<LoginForm next="//evil.example" />)
+		renderForm("//evil.example")
 
 		await fill()
 
@@ -81,7 +87,7 @@ describe("LoginForm", () => {
 			data: null,
 			error: { status: 401, code: "INVALID_EMAIL_OR_PASSWORD", message: "x" }
 		})
-		render(<LoginForm />)
+		renderForm()
 
 		await fill()
 
@@ -93,7 +99,7 @@ describe("LoginForm", () => {
 
 	it("asks the user to wait when rate limited", async () => {
 		signInEmail.mockResolvedValue({ data: null, error: { status: 429 } })
-		render(<LoginForm />)
+		renderForm()
 
 		await fill()
 
@@ -104,7 +110,7 @@ describe("LoginForm", () => {
 
 	it("shows the generic message when the request fails", async () => {
 		signInEmail.mockRejectedValue(new TypeError("network"))
-		render(<LoginForm />)
+		renderForm()
 
 		await fill()
 
@@ -115,11 +121,59 @@ describe("LoginForm", () => {
 
 	it("validates the fields before calling the API", async () => {
 		const user = userEvent.setup()
-		render(<LoginForm />)
+		renderForm()
 
 		await user.click(screen.getByRole("button", { name: "Sign in" }))
 
 		expect(await screen.findAllByRole("alert")).not.toHaveLength(0)
 		expect(signInEmail).not.toHaveBeenCalled()
+	})
+
+	it("shows a visible message under each invalid field", async () => {
+		const user = userEvent.setup()
+		renderForm()
+
+		await user.click(screen.getByRole("button", { name: "Sign in" }))
+
+		expect(await screen.findByText("Enter your email.")).toBeVisible()
+		expect(screen.getByText("Enter your password.")).toBeVisible()
+		expect(screen.getByLabelText("Email")).toHaveAttribute(
+			"aria-invalid",
+			"true"
+		)
+	})
+
+	it("shows and hides the password", async () => {
+		const user = userEvent.setup()
+		renderForm()
+		const field = screen.getByLabelText("Password")
+		expect(field).toHaveAttribute("type", "password")
+
+		await user.click(screen.getByRole("button", { name: "Show password" }))
+		expect(field).toHaveAttribute("type", "text")
+		expect(
+			screen.getByRole("button", { name: "Hide password" })
+		).toHaveAttribute("aria-pressed", "true")
+
+		await user.click(screen.getByRole("button", { name: "Hide password" }))
+		expect(field).toHaveAttribute("type", "password")
+	})
+
+	it("has no forgot-password link", () => {
+		renderForm()
+		expect(screen.queryByText(/forgot password/i)).toBeNull()
+	})
+
+	it("switches the theme from the sign-in screen", async () => {
+		const user = userEvent.setup()
+		renderForm()
+
+		await user.click(
+			screen.getByRole("button", { name: "Switch to light theme" })
+		)
+
+		expect(
+			screen.getByRole("button", { name: "Switch to dark theme" })
+		).toBeVisible()
 	})
 })

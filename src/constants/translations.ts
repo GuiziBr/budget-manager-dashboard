@@ -621,7 +621,10 @@ export const translations = {
 	auth: {
 		login: {
 			title: "Sign in",
-			description: "Use the account the administrator created for you.",
+			description: "Use the email and password for your budget.",
+			emailPlaceholder: "you@example.com",
+			showPassword: "Show password",
+			hidePassword: "Hide password",
 			email: "Email",
 			password: "Password",
 			submit: "Sign in",
