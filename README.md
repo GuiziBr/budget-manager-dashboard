@@ -72,4 +72,11 @@ Coverage thresholds in `vitest.config.ts` are a ratchet: raise them as the proje
 
 ## Authentication
 
-Not included yet. When it is needed, prefer a server-set `HttpOnly`, `Secure`, `SameSite` session cookie (login through a route handler or server action) over a client-readable JWT cookie, and add a `src/proxy.ts` route gate.
+Sign-in uses the API's server-set `HttpOnly` session cookie (Better Auth), never a token the browser can read. The browser talks only to this app, which rewrites `/api/auth/*` and `/api/backend/*` to the API (`API_URL`), so the cookie stays first-party.
+
+- `src/proxy.ts` is an optimistic check: no session cookie means a redirect to `/login`.
+- The real checks are `getServerSession()` in the `(app)` and Management layouts, and the API's `401` and `403`. Any `401` sends the user to `/login` and back.
+- Management (the shared lookups) is for admins only.
+- There is no sign-up and no password reset.
+
+See [docs/specs/frontend-authentication.md](./docs/specs/frontend-authentication.md) for the full guide.

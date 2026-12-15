@@ -1,6 +1,6 @@
 # Frontend authentication guide
 
-How to build sign-in, session handling and route protection in the Next.js app (Vercel) against this API. This is the frontend's brief: it only covers what the frontend does. The full server contract is [authentication.md](authentication.md), and per-route details are in [APIs/auth.md](APIs/auth.md).
+How to build sign-in, session handling and route protection in the Next.js app (Vercel) against this API. This is the frontend's brief: it only covers what the frontend does. The full server contract is `authentication.md` in the backend repo, and per-route details are in [APIs/auth.md](../APIs/auth.md).
 
 ## 1. What you are building
 
@@ -86,7 +86,7 @@ const { data, error } = await authClient.signIn.email({ email, password })
 
 ### 4.2 Read the session
 
-- **Client components:** `const { data: session, isPending } = authClient.useSession()`.
+- **Client components:** `const { user, isAdmin } = useCurrentUser()`. The user comes from the server (`getServerSession()` in the `(app)` layout), so the role is known on first render. It only changes when the server supplies a new user: after sign-in, or `router.refresh()`. A separate `authClient.useSession()` does not update it.
 - **Server components, route handlers, server actions:** call the API with the user's cookie forwarded (see 5.2) and read `GET /api/auth/get-session`. Without a session it answers `200` with `null` (not `401`).
 
 Session user: `id`, `name`, `email`, `emailVerified` (always `false`, ignore it), `image`, `role` (`"user"` or `"admin"`), `createdAt`, `updatedAt`. There is no `externalUserId`; it never reaches the client.
@@ -148,7 +148,7 @@ Server-side calls go to `API_URL` directly (no `/api/backend` prefix). Use `cach
 - `session.user.role === "admin"` → show the screens that create, edit and delete the shared lookups: categories, payment types, banks and stores. Everyone else (`"user"`) can read them (for dropdowns) but must not see editing controls.
 - This is cosmetic. The API enforces it and answers `403` to a non-admin write: show "You don't have permission to change this".
 - An admin otherwise sees only their own budget data, like any user.
-- A role change by the owner applies on the next request, so re-read the session (`useSession` refetch) if the UI looks stale.
+- A role change by the owner applies on the next request, so reload the page or call `router.refresh()` to get the new role. The server layouts re-read the session on every navigation.
 
 ## 8. Error handling
 
@@ -163,7 +163,7 @@ Server-side calls go to `API_URL` directly (no `/api/backend` prefix). Use `cach
 | `415` | Body was not JSON | A bug in the client; fix the request |
 | `429` | Rate limited | Ask the user to wait |
 
-Auth routes return `{ message, code }`. Other routes return `{ message, error, statusCode }`; validation errors have `message` as an array of Zod issues (see [APIs/api-reference.md](APIs/api-reference.md#error-responses)).
+Auth routes return `{ message, code }`. Other routes return `{ message, error, statusCode }`; validation errors have `message` as an array of Zod issues (see [APIs/api-reference.md](../APIs/api-reference.md#error-responses)).
 
 ## 9. Security rules for the frontend
 
