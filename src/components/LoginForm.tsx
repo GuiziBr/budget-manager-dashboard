@@ -1,11 +1,12 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Eye, EyeOff, Loader2, Moon, Sun, Wallet } from "lucide-react"
+import { Loader2, Moon, Sun, Wallet } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { FieldError } from "@/components/FieldError"
+import { PasswordInput } from "@/components/PasswordInput"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -21,24 +22,10 @@ const t = translations.auth.login
 
 const INVALID_CLASS = "border-danger"
 
-/** The line is always there, so showing or clearing a message never moves the fields below. */
-function FieldError({ id, message }: { id: string; message?: string }) {
-	return (
-		<div className="min-h-5">
-			{message && (
-				<p id={id} role="alert" className="text-sm leading-5 text-danger">
-					{message}
-				</p>
-			)}
-		</div>
-	)
-}
-
 /** The sign-in screen: brand, email and password form, and the theme switch. No sign-up, no reset flow. */
 export function LoginForm({ next }: { next?: string }) {
 	const router = useRouter()
 	const { theme, toggleTheme } = useTheme()
-	const [showPassword, setShowPassword] = useState(false)
 	const {
 		register,
 		handleSubmit,
@@ -110,32 +97,15 @@ export function LoginForm({ next }: { next?: string }) {
 					</FormField>
 
 					<FormField id="login-password" label={t.password}>
-						<div className="relative">
-							<Input
-								id="login-password"
-								type={showPassword ? "text" : "password"}
-								autoComplete="current-password"
-								aria-invalid={!!errors.password}
-								aria-describedby={
-									errors.password ? "login-password-error" : undefined
-								}
-								className={cn("h-11 pr-11", errors.password && INVALID_CLASS)}
-								{...register("password")}
-							/>
-							<button
-								type="button"
-								onClick={() => setShowPassword((shown) => !shown)}
-								aria-label={showPassword ? t.hidePassword : t.showPassword}
-								aria-pressed={showPassword}
-								className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-							>
-								{showPassword ? (
-									<EyeOff className="size-[18px]" aria-hidden="true" />
-								) : (
-									<Eye className="size-[18px]" aria-hidden="true" />
-								)}
-							</button>
-						</div>
+						<PasswordInput
+							id="login-password"
+							autoComplete="current-password"
+							invalid={!!errors.password}
+							aria-describedby={
+								errors.password ? "login-password-error" : undefined
+							}
+							{...register("password")}
+						/>
 						<FieldError
 							id="login-password-error"
 							message={errors.password?.message}

@@ -151,4 +151,37 @@ describe("ChangePasswordDialog", () => {
 			"true"
 		)
 	})
+
+	it("shows and hides each password field on its own", async () => {
+		const user = userEvent.setup()
+		setup()
+		const current = screen.getByLabelText("Current password")
+		const next = screen.getByLabelText("New password")
+		const confirm = screen.getByLabelText("Confirm new password")
+		const toggles = screen.getAllByRole("button", { name: "Show password" })
+		expect(toggles).toHaveLength(3)
+
+		await user.click(toggles[1])
+
+		expect(current).toHaveAttribute("type", "password")
+		expect(next).toHaveAttribute("type", "text")
+		expect(confirm).toHaveAttribute("type", "password")
+
+		await user.click(screen.getByRole("button", { name: "Hide password" }))
+		expect(next).toHaveAttribute("type", "password")
+	})
+
+	it("shows a message under an invalid field without a layout shift", async () => {
+		const user = userEvent.setup()
+		setup()
+		const slots = document.querySelectorAll(".min-h-5").length
+
+		await user.click(screen.getByRole("button", { name: "Change password" }))
+
+		expect(
+			await screen.findByText("Enter your current password.")
+		).toBeVisible()
+		expect(slots).toBe(3)
+		expect(document.querySelectorAll(".min-h-5")).toHaveLength(3)
+	})
 })

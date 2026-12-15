@@ -623,8 +623,6 @@ export const translations = {
 			title: "Sign in",
 			description: "Use the email and password for your budget.",
 			emailPlaceholder: "you@example.com",
-			showPassword: "Show password",
-			hidePassword: "Hide password",
 			email: "Email",
 			password: "Password",
 			submit: "Sign in",
@@ -632,6 +630,10 @@ export const translations = {
 			emailRequired: "Enter your email.",
 			emailInvalid: "Enter a valid email.",
 			passwordRequired: "Enter your password."
+		},
+		password: {
+			show: "Show password",
+			hide: "Hide password"
 		},
 		userMenu: {
 			label: "Account",

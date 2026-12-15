@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react"
 import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { FieldError } from "@/components/FieldError"
+import { PasswordInput } from "@/components/PasswordInput"
 import { Button } from "@/components/ui/button"
 import {
 	Dialog,
@@ -16,7 +18,6 @@ import {
 	DialogTitle
 } from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/form-field"
-import { Input } from "@/components/ui/input"
 import { translations } from "@/constants/translations"
 import { authClient } from "@/lib/auth-client"
 import { type AuthClientError, describeAuthError } from "@/lib/auth-errors"
@@ -99,39 +100,52 @@ export function ChangePasswordDialog({
 					<DialogDescription>{t.description}</DialogDescription>
 				</DialogHeader>
 
-				<form onSubmit={submit} noValidate className="flex flex-col gap-4">
+				<form onSubmit={submit} noValidate className="flex flex-col gap-2">
 					<FormField id="cp-current" label={t.currentPassword}>
-						<Input
+						<PasswordInput
 							id="cp-current"
-							type="password"
 							autoComplete="current-password"
-							aria-invalid={!!errors.currentPassword}
-							error={errors.currentPassword?.message}
+							invalid={!!errors.currentPassword}
+							aria-describedby={
+								errors.currentPassword ? "cp-current-error" : undefined
+							}
 							{...register("currentPassword")}
+						/>
+						<FieldError
+							id="cp-current-error"
+							message={errors.currentPassword?.message}
 						/>
 					</FormField>
 					<FormField id="cp-new" label={t.newPassword}>
-						<Input
+						<PasswordInput
 							id="cp-new"
-							type="password"
 							autoComplete="new-password"
-							aria-invalid={!!errors.newPassword}
-							error={errors.newPassword?.message}
+							invalid={!!errors.newPassword}
+							aria-describedby={errors.newPassword ? "cp-new-error" : undefined}
 							{...register("newPassword")}
+						/>
+						<FieldError
+							id="cp-new-error"
+							message={errors.newPassword?.message}
 						/>
 					</FormField>
 					<FormField id="cp-confirm" label={t.confirmPassword}>
-						<Input
+						<PasswordInput
 							id="cp-confirm"
-							type="password"
 							autoComplete="new-password"
-							aria-invalid={!!errors.confirmPassword}
-							error={errors.confirmPassword?.message}
+							invalid={!!errors.confirmPassword}
+							aria-describedby={
+								errors.confirmPassword ? "cp-confirm-error" : undefined
+							}
 							{...register("confirmPassword")}
+						/>
+						<FieldError
+							id="cp-confirm-error"
+							message={errors.confirmPassword?.message}
 						/>
 					</FormField>
 
-					<DialogFooter>
+					<DialogFooter className="pt-2">
 						<Button
 							type="button"
 							variant="outline"
