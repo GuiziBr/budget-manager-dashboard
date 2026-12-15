@@ -19,6 +19,7 @@ import { translations } from "@/constants/translations"
 import { useSignOut } from "@/hooks/use-sign-out"
 import { useCurrentUser } from "@/providers/session-provider"
 import { type AccountDialog, AccountDialogs } from "./AccountDialogs"
+import { UserAvatar } from "./UserAvatar"
 
 const t = translations.auth.userMenu
 
@@ -40,12 +41,7 @@ export function UserMenu() {
 						aria-label={t.label}
 						className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<span
-							aria-hidden="true"
-							className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-text"
-						>
-							{(user.name || user.email).charAt(0).toUpperCase()}
-						</span>
+						<UserAvatar user={user} />
 						<span className="min-w-0 flex-1">
 							<span className="block truncate text-sm font-medium text-sidebar-foreground">
 								{user.name || user.email}

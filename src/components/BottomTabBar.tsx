@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils"
 import { useCurrentUser } from "@/providers/session-provider"
 import { useTheme } from "@/providers/theme-provider"
 import { AccountDialog, AccountDialogs } from "./AccountDialogs"
+import { UserAvatar } from "./UserAvatar"
 
 const TAB_CLASS =
 	"flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-[11px] no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
@@ -163,8 +164,9 @@ export function BottomTabBar({ className }: { className?: string }) {
 					)}
 
 					<div className="mt-3 border-t border-border pt-3">
-						<p className="truncate px-3 pb-1 text-sm text-muted-foreground">
-							{user.name || user.email}
+						<p className="flex items-center gap-3 px-3 pb-2 text-sm text-muted-foreground">
+							<UserAvatar user={user} />
+							<span className="truncate">{user.name || user.email}</span>
 						</p>
 						<button
 							type="button"
