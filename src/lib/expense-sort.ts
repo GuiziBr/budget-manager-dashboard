@@ -2,12 +2,7 @@ import type { ExpenseListParams, ExpenseSortBy, SortOrder } from "@/types"
 
 /** Sortable table headers. Named after the headers, so the UI never touches an API key. */
 export type SortColumn =
-	| "item"
-	| "category"
-	| "payment"
-	| "due"
-	| "paid"
-	| "amount"
+	"item" | "category" | "payment" | "due" | "paid" | "amount"
 
 /** `null` is the default order. */
 export type SortState = { column: SortColumn; order: SortOrder } | null

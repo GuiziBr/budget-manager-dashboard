@@ -2,12 +2,7 @@ import type { MonthComparison } from "@/lib/month"
 import type { BudgetPeriod } from "@/types"
 
 export type MonthState =
-	| "loading"
-	| "error"
-	| "not-opened"
-	| "not-tracked"
-	| "past"
-	| "open"
+	"loading" | "error" | "not-opened" | "not-tracked" | "past" | "open"
 
 export interface MonthStateInput {
 	isLoading: boolean
