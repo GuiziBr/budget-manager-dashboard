@@ -34,7 +34,7 @@ The backend now sends everything a row needs: category, payment type, bank and s
 | `installmentEndDate(plan)` | `firstPurchasedAt + (total − 1) × interval` days, UTC, `YYYY-MM-DD`. Takes `{ firstPurchasedAt, totalInstallments, paymentIntervalDays }`, so it accepts both an `InstallmentGroup` and `expense.installment` |
 | `envelopeStatus(envelope, categoryNames)` | `spent` is `envelope.spentAmount`. Returns `categoryName` (`null` if the category isn't in the map, G-12), `allocated`, `spent` (`null` when the spend service was down), `ratio` (`null` when spent is `null` or allocated is 0), `overBudget` (`spent > allocated`, never while `null`) |
 | `sortEnvelopes(statuses)` | Over budget first, otherwise the given order; returns a new array |
-| `totals({ expenseTotal, envelopes, incomes })` | `expenseTotal` is `totalAmount` from `GET /expenses`, not a sum over the page. `expenses = expenseTotal + Σ spentAmount` (`null` counts as 0). Returns `income`, `expenses`, `balance`, `salaryBase` and `spendComplete` (false when any envelope's spend is `null`, so the Expenses card keeps "Envelope spend not included yet") |
+| `totals({ expenseTotal, envelopes, incomes })` | `expenseTotal` is `totalAmount` from `GET /expenses`, not a sum over the page. `expenses = expenseTotal + Σ allocatedAmount` (envelope budgets, not spend; issue #175). `balance = income - expenses`. Returns `income`, `expenses`, `balance` and `salaryBase` |
 
 ### Decisions
 
@@ -50,11 +50,11 @@ The backend now sends everything a row needs: category, payment type, bank and s
 
 | Case | Expected | Spec |
 |---|---|---|
-| `totalAmount` 6,013.62 + envelope spend 300.50 + 216.36; income 7,375.67 | expenses 6,530.48, balance 845.19 | M-04 |
+| `totalAmount` 6,013.62 + envelope spend 300.50 + 216.36 (budgets 400 + 250); income 7,375.67 | expenses 6,663.62, balance 712.05 | M-04 |
 | Income 1,000 against 1,120 | balance −120 | M-04 |
 | Salary incomes 3,000 and 3,144 plus one other | salary base 6,144 | §2, M-07 |
-| Envelope spend `null` | counts as 0, `spendComplete` false | §2, M-11 |
-| No envelopes | `spendComplete` true | M-04 |
+| Envelope spend `null` | ignored: expenses and balance use budgets | §2, M-11 |
+| No envelopes | balance = income - expense total | M-04 |
 | Hydro due 2026-11-12 unpaid, today 2026-11-15 | overdue; not when paid, due today, later or without a date | M-13 |
 | Unpaid October row viewed in November | overdue | M-13 |
 | Due 14 Nov, now 14 Nov 23:59 UTC / 15 Nov 00:00 UTC | not overdue / overdue | §2 |

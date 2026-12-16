@@ -53,12 +53,12 @@ describe("SummaryCards", () => {
 		expect(screen.getByRole("status")).toHaveTextContent("Loading summary")
 	})
 
-	it("shows income, expenses (with envelope spend) and balance", async () => {
+	it("shows income, expenses (with envelope budgets) and balance", async () => {
 		mockApi()
 		setup()
 		expect(await screen.findByText("$7,375.67")).toBeInTheDocument()
-		expect(screen.getByText("$6,530.48")).toBeInTheDocument()
-		expect(screen.getByText("$845.19")).toBeInTheDocument()
+		expect(screen.getByText("$7,013.62")).toBeInTheDocument()
+		expect(screen.getByText("$362.05")).toBeInTheDocument()
 		expect(screen.queryByText(/not included yet/)).toBeNull()
 	})
 
@@ -73,10 +73,11 @@ describe("SummaryCards", () => {
 		expect(value.parentElement).toHaveTextContent("-$120.00")
 	})
 
-	it("counts missing envelope spend as zero, with no note", async () => {
+	it("ignores missing envelope spend, with no note", async () => {
 		mockApi({ envelopes: [envelope(null), envelope(216.36)] })
 		setup()
-		expect(await screen.findByText("$6,229.98")).toBeInTheDocument()
+		expect(await screen.findByText("$7,013.62")).toBeInTheDocument()
+		expect(screen.getByText("$362.05")).toBeInTheDocument()
 		expect(screen.queryByText(/not included yet/)).toBeNull()
 	})
 
@@ -98,7 +99,7 @@ describe("SummaryCards", () => {
 			"Couldn't load the month summary"
 		)
 		await userEvent.click(screen.getByRole("button", { name: "Retry" }))
-		expect(await screen.findByText("$845.19")).toBeInTheDocument()
+		expect(await screen.findByText("$362.05")).toBeInTheDocument()
 	})
 })
 
@@ -113,9 +114,9 @@ describe("SummaryCards on a phone", () => {
 		mockApi()
 		const onViewIncome = vi.fn()
 		setup(onViewIncome)
-		expect(await screen.findByText("$845.19")).toBeInTheDocument()
+		expect(await screen.findByText("$362.05")).toBeInTheDocument()
 		expect(screen.getByText("$7,375.67")).toBeInTheDocument()
-		expect(screen.getByText("$6,530.48")).toBeInTheDocument()
+		expect(screen.getByText("$7,013.62")).toBeInTheDocument()
 		await userEvent.click(screen.getByRole("button", { name: /Income/ }))
 		expect(onViewIncome).toHaveBeenCalledOnce()
 		vi.unstubAllGlobals()
