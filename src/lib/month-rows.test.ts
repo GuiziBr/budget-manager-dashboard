@@ -368,19 +368,39 @@ describe("sortEnvelopes", () => {
 })
 
 describe("totals", () => {
-	it("adds envelope spend to the month's expense total", () => {
+	it("adds envelope budgets to expenses and subtracts expenses from income", () => {
 		const result = totals({
 			expenseTotal: 6013.62,
 			envelopes: [
-				envelope({ id: "a", spentAmount: 300.5 }),
-				envelope({ id: "b", spentAmount: 216.36 })
+				envelope({ id: "a", allocatedAmount: 400, spentAmount: 300.5 }),
+				envelope({ id: "b", allocatedAmount: 250, spentAmount: 216.36 })
 			],
 			incomes: [income(7375.67)]
 		})
 		expect(result.income).toBe(7375.67)
-		expect(result.expenses).toBe(6530.48)
-		expect(result.balance).toBe(845.19)
-		expect(result.spendComplete).toBe(true)
+		expect(result.expenses).toBe(6663.62)
+		expect(result.balance).toBe(712.05)
+	})
+
+	it("does not depend on envelope spend", () => {
+		const balanceFor = (spentAmount: number | null) =>
+			totals({
+				expenseTotal: 500,
+				envelopes: [envelope({ allocatedAmount: 200, spentAmount })],
+				incomes: [income(1000)]
+			}).balance
+		expect(balanceFor(null)).toBe(300)
+		expect(balanceFor(0)).toBe(300)
+		expect(balanceFor(350)).toBe(300)
+	})
+
+	it("is income minus the expense total when there are no envelopes", () => {
+		const result = totals({
+			expenseTotal: 250.25,
+			envelopes: [],
+			incomes: [income(1000)]
+		})
+		expect(result.balance).toBe(749.75)
 	})
 
 	it("goes negative when expenses exceed income", () => {
@@ -402,7 +422,7 @@ describe("totals", () => {
 		expect(result.income).toBe(6194)
 	})
 
-	it("counts unavailable spend as 0 and says the total is incomplete", () => {
+	it("ignores unavailable spend", () => {
 		const result = totals({
 			expenseTotal: 500,
 			envelopes: [
@@ -411,25 +431,23 @@ describe("totals", () => {
 			],
 			incomes: []
 		})
-		expect(result.expenses).toBe(520)
-		expect(result.spendComplete).toBe(false)
+		expect(result.expenses).toBe(700)
 	})
 
-	it("is complete when the month has no envelopes", () => {
+	it("returns zeros for an empty month", () => {
 		const result = totals({ expenseTotal: 0, envelopes: [], incomes: [] })
 		expect(result).toEqual({
 			income: 0,
 			expenses: 0,
 			balance: 0,
-			salaryBase: 0,
-			spendComplete: true
+			salaryBase: 0
 		})
 	})
 
 	it("avoids floating point drift", () => {
 		const result = totals({
 			expenseTotal: 0.1,
-			envelopes: [envelope({ spentAmount: 0.2 })],
+			envelopes: [envelope({ allocatedAmount: 0.2, spentAmount: 0.2 })],
 			incomes: [income(0.3)]
 		})
 		expect(result.expenses).toBe(0.3)
