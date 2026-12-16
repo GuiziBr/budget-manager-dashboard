@@ -97,11 +97,11 @@ Size: **S** ≈ half a day, **M** ≈ a day, **L** ≈ two days.
   - `rowType(expense)` → one-time / installment / recurring. Envelopes are not table rows.
   - `buildRows(pageExpenses, now)` for **one page**, keeping the API's order (newest first, or the server sort). Names, plan size and months running come with each expense, so it needs no lookups.
   - `isUnpaid`, `isOverdue(expense, now)` (unpaid and due before today, any month).
-  - `totals({ expenseTotal, envelopes, incomes })` → income, expenses (**`totalAmount` + envelope `spentAmount`**, a `null` spend counts as 0), balance, salary base, and whether every envelope's spend was available.
+  - `totals({ expenseTotal, envelopes, incomes })` → income, expenses (**`totalAmount` + envelope `allocatedAmount`**; changed from `spentAmount` in issue #175, so envelope spend, `null` or not, no longer affects it), balance (`income - expenses`) and salary base.
   - `envelopeStatus` (spent, allocated, ratio, over budget) and `sortEnvelopes` (over budget first, then alphabetical by category; each group alphabetical).
   - `installmentEndDate(plan)` = first purchase + (N − 1) × interval days.
 - **Done when:** tests reproduce the spec examples (Expenses 6,530.48 and Balance 845.19, Hydro overdue on 2026-11-15, Car finance 78 and 79 in one month).
-- **Backend:** Q-3 pending (see [t-05-backend-requirements.md](../specs/t-05-backend-requirements.md)): if the external spend already includes expenses recorded in envelope categories, the same money is counted in both `totalAmount` and the envelope spend. Until it is answered, `totals` follows spec §2 (expense total + envelope spend); if the answer is yes, `totals` must exclude the overlap. `totals` takes the month's expense total from `totalAmount` (T-02), not from the page on screen.
+- **Backend:** Q-3 (see [t-05-backend-requirements.md](../specs/t-05-backend-requirements.md)) asked whether the external spend overlaps with expenses recorded in envelope categories. It no longer affects `totals`: since issue #175 it adds envelope budgets, not spend, so spec §2's spend-based formula is superseded. `totals` takes the month's expense total from `totalAmount` (T-02), not from the page on screen.
 
 #### T-06 Sort params for the expenses API (`lib/expense-sort.ts`)
 - **Goal:** turn a header click into the `sortBy` / `sortOrder` params `GET /expenses` accepts, with the three-state cycle (ascending, descending, default). Detailed plan: [t-06-expense-sort.md](t-06-expense-sort.md); backend changes: [t-06-backend-requirements.md](../specs/t-06-backend-requirements.md).
@@ -171,7 +171,7 @@ One file per entity in `src/hooks/`, following the project rule: `useX` for read
 #### T-18 Summary cards (M-04)
 - **Includes:** Income (with View all, wired in T-23), Expenses and Balance, in that order; totals from T-05, using `totalAmount` from T-12, so they don't depend on the page on screen.
 - **Done when:** the M-04 acceptance criteria pass.
-- No note on the Expenses card when envelope spend is missing (dropped 2026-11-05); a `null` spend counts as 0. Amounts show "$" with 30px values, as in `design.pen`.
+- No note on the Expenses card when envelope spend is missing (dropped 2026-11-05); a `null` spend no longer matters for the totals, which use envelope budgets (issue #175). Amounts show "$" with 30px values, as in `design.pen`.
 - **Status: done (2026-11-05).** `useMonthSummary(periodId)` combines page 1 of the expenses (`totalAmount`), the incomes and the envelopes into `totals`; `SummaryCards` renders for open and closed months. The Income card shows no `+` sign. The phone layout (Balance holding Income and Expenses) is T-22.
 
 #### T-19 Envelopes card (M-04, M-11)

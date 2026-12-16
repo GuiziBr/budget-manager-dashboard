@@ -43,10 +43,9 @@ export interface EnvelopeStatus {
 export interface MonthTotals {
 	income: number
 	expenses: number
+	// income - expenses
 	balance: number
 	salaryBase: number
-	// False when some envelope has no spend figure, so expenses is incomplete
-	spendComplete: boolean
 }
 
 export interface MonthTotalsInput {
@@ -163,16 +162,15 @@ export function totals({
 	const salaryBase = incomes
 		.filter((i) => i.isSalary)
 		.reduce((sum, i) => sum + toCents(i.amount), 0)
-	const spend = envelopes.reduce(
-		(sum, e) => sum + toCents(e.spentAmount ?? 0),
+	const budgeted = envelopes.reduce(
+		(sum, e) => sum + toCents(e.allocatedAmount),
 		0
 	)
-	const expenses = toCents(expenseTotal) + spend
+	const expenses = toCents(expenseTotal) + budgeted
 	return {
 		income: fromCents(income),
 		expenses: fromCents(expenses),
 		balance: fromCents(income - expenses),
-		salaryBase: fromCents(salaryBase),
-		spendComplete: envelopes.every((e) => e.spentAmount !== null)
+		salaryBase: fromCents(salaryBase)
 	}
 }
