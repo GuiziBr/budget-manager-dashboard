@@ -54,6 +54,13 @@ const dialog = async () => within(await screen.findByRole("dialog"))
 const FAR_ID = "88888888-8888-4888-8888-888888888888"
 
 describe("EnvelopeDetailsPanel", () => {
+	it("blends the bar toward danger with spend", async () => {
+		setup(env({ spentAmount: 400 }))
+		const panel = await dialog()
+		const fill = panel.getByRole("progressbar").firstElementChild as HTMLElement
+		expect(fill.style.backgroundColor).toContain("var(--danger) 60%")
+	})
+
 	it("shows spent, budget and what is left", async () => {
 		setup(env())
 		const panel = await dialog()

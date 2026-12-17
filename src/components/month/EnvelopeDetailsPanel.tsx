@@ -28,6 +28,7 @@ import {
 	envelopeStatus,
 	sortEnvelopes
 } from "@/lib/month-rows"
+import { dangerMix } from "@/lib/progress-color"
 import type { BudgetEnvelope, Id } from "@/types"
 
 interface EnvelopeDetailsPanelProps {
@@ -83,7 +84,7 @@ function PanelBody({
 				{ratio !== null && (
 					<Progress
 						value={ratio * 100}
-						variant={overBudget ? "danger" : "default"}
+						dangerMix={dangerMix(ratio)}
 						aria-label={t.fields.spent}
 						className="h-2"
 					/>

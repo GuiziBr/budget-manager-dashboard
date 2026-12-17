@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { Progress as ProgressPrimitive } from "radix-ui"
 import * as React from "react"
 
+import { dangerMixColor } from "@/lib/progress-color"
 import { cn } from "@/lib/utils"
 
 const indicatorVariants = cva("h-full w-full transition-transform", {
@@ -23,7 +24,10 @@ export interface ProgressProps
 			React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root>,
 			"asChild" | "children"
 		>,
-		VariantProps<typeof indicatorVariants> {}
+		VariantProps<typeof indicatorVariants> {
+	// 0-100: blends the danger colour into the fill (overrides `variant`'s colour)
+	dangerMix?: number
+}
 
 // A numeric value is clamped to 0-max, so an over-budget ratio just shows a
 // full bar; `null` (or no value) is passed through as Radix's indeterminate
@@ -31,7 +35,7 @@ export interface ProgressProps
 const Progress = React.forwardRef<
 	React.ComponentRef<typeof ProgressPrimitive.Root>,
 	ProgressProps
->(({ className, value, max = 100, variant, ...props }, ref) => {
+>(({ className, value, max = 100, variant, dangerMix, ...props }, ref) => {
 	const clamped = value == null ? null : Math.min(max, Math.max(0, value))
 	return (
 		<ProgressPrimitive.Root
@@ -50,7 +54,12 @@ const Progress = React.forwardRef<
 				style={
 					clamped == null
 						? undefined
-						: { transform: `translateX(-${100 - (clamped / max) * 100}%)` }
+						: {
+								transform: `translateX(-${100 - (clamped / max) * 100}%)`,
+								...(dangerMix === undefined
+									? {}
+									: { backgroundColor: dangerMixColor(dangerMix) })
+							}
 				}
 			/>
 		</ProgressPrimitive.Root>

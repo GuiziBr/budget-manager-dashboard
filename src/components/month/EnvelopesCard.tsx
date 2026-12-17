@@ -23,6 +23,7 @@ import {
 	envelopeStatus,
 	sortEnvelopes
 } from "@/lib/month-rows"
+import { dangerMix } from "@/lib/progress-color"
 import { cn } from "@/lib/utils"
 import type { BudgetEnvelope } from "@/types"
 import type { Id } from "@/types/common"
@@ -87,7 +88,7 @@ function EnvelopeTile({
 				{ratio !== null && (
 					<Progress
 						value={ratio * 100}
-						variant={overBudget ? "danger" : "default"}
+						dangerMix={dangerMix(ratio)}
 						aria-label={name}
 						className="h-1.5"
 					/>
@@ -141,7 +142,7 @@ function PhoneEnvelopeTile({
 				{ratio !== null && (
 					<Progress
 						value={ratio * 100}
-						variant={overBudget ? "danger" : "default"}
+						dangerMix={dangerMix(ratio)}
 						aria-label={name}
 						className="h-[5px]"
 					/>
