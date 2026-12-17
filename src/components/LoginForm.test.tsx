@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { Suspense, use, useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ThemeProvider } from "@/providers/theme-provider"
 import { LoginForm } from "./LoginForm"
@@ -19,6 +20,29 @@ vi.mock("sonner", () => ({ toast: { error: toastError } }))
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({ replace, refresh })
 }))
+
+// Stands in for the app page loading: a transition that updates it stays pending
+const never = new Promise<never>(() => {})
+let startNavigation: () => void = () => {}
+
+function SlowPage() {
+	const [loading, setLoading] = useState(false)
+	startNavigation = () => setLoading(true)
+	return loading ? use(never) : null
+}
+
+const renderSlowNavigation = (next?: string) => {
+	replace.mockImplementation(() => startNavigation())
+	return render(
+		<>
+			<LoginForm next={next} />
+			<Suspense fallback={null}>
+				<SlowPage />
+			</Suspense>
+		</>,
+		{ wrapper: ThemeProvider }
+	)
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()
@@ -64,6 +88,40 @@ describe("LoginForm", () => {
 		expect(document.body.textContent).not.toContain("must-be-ignored")
 	})
 
+	it.each([["/month?period=2026-03"], [undefined]])(
+		"stays loading and locked until the app renders (next=%s)",
+		async (next) => {
+			signInEmail.mockResolvedValue({ data: {}, error: null })
+			renderSlowNavigation(next)
+
+			await fill()
+
+			const button = await screen.findByRole("button", {
+				name: "Signing in..."
+			})
+			expect(button).toBeDisabled()
+			expect(screen.getByLabelText("Email")).toBeDisabled()
+			expect(screen.getByLabelText("Password")).toBeDisabled()
+			expect(document.querySelector("form")).toHaveAttribute(
+				"aria-busy",
+				"true"
+			)
+			expect(refresh).toHaveBeenCalledOnce()
+		}
+	)
+
+	it("cannot be submitted twice while the redirect is in flight", async () => {
+		signInEmail.mockResolvedValue({ data: {}, error: null })
+		renderSlowNavigation()
+		await fill()
+		const button = await screen.findByRole("button", { name: "Signing in..." })
+
+		await userEvent.setup().click(button)
+
+		expect(signInEmail).toHaveBeenCalledOnce()
+		expect(replace).toHaveBeenCalledOnce()
+	})
+
 	it("goes to the default page without a next path", async () => {
 		signInEmail.mockResolvedValue({ data: {}, error: null })
 		renderForm()
@@ -95,6 +153,8 @@ describe("LoginForm", () => {
 			expect(toastError).toHaveBeenCalledWith("Invalid email or password.")
 		)
 		expect(replace).not.toHaveBeenCalled()
+		expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
+		expect(screen.getByLabelText("Email")).toBeEnabled()
 	})
 
 	it("asks the user to wait when rate limited", async () => {
@@ -108,6 +168,7 @@ describe("LoginForm", () => {
 				"Too many attempts. Wait a minute and try again."
 			)
 		)
+		expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
 	})
 
 	it("shows the generic message in a toast when the request fails", async () => {
@@ -121,6 +182,8 @@ describe("LoginForm", () => {
 				"Something went wrong. Try again."
 			)
 		)
+		expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
+		expect(screen.getByLabelText("Password")).toBeEnabled()
 	})
 
 	it("validates the fields before calling the API", async () => {
