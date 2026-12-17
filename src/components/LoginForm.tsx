@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, Moon, Sun, Wallet } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTransition } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { FieldError } from "@/components/FieldError"
@@ -25,6 +26,7 @@ const INVALID_CLASS = "border-danger"
 /** The sign-in screen: brand, email and password form, and the theme switch. No sign-up, no reset flow. */
 export function LoginForm({ next }: { next?: string }) {
 	const router = useRouter()
+	const [isPending, startTransition] = useTransition()
 	const { theme, toggleTheme } = useTheme()
 	const {
 		register,
@@ -34,6 +36,8 @@ export function LoginForm({ next }: { next?: string }) {
 		resolver: zodResolver(loginSchema),
 		defaultValues: EMPTY_LOGIN
 	})
+	// Stays true until the new route has rendered, not just until the handler returns
+	const busy = isSubmitting || isPending
 	const isDark = theme === "dark"
 	const ThemeIcon = isDark ? Sun : Moon
 
@@ -49,10 +53,13 @@ export function LoginForm({ next }: { next?: string }) {
 			return
 		}
 
-		// The response also carries a token; the cookie is the session, so it is ignored
-		router.replace(safeNextPath(next))
-		// The server layouts must see the new session
-		router.refresh()
+		// The response also carries a token; the cookie is the session, so it is ignored.
+		// Both calls run in one transition so `isPending` lasts until the app has rendered
+		startTransition(() => {
+			router.replace(safeNextPath(next))
+			// The server layouts must see the new session
+			router.refresh()
+		})
 	})
 
 	return (
@@ -77,55 +84,64 @@ export function LoginForm({ next }: { next?: string }) {
 					{t.description}
 				</p>
 
-				<form onSubmit={submit} noValidate className="flex flex-col gap-2">
-					<FormField id="login-email" label={t.email}>
-						<Input
-							id="login-email"
-							type="email"
-							autoComplete="username"
-							autoFocus
-							placeholder={t.emailPlaceholder}
-							aria-invalid={!!errors.email}
-							aria-describedby={errors.email ? "login-email-error" : undefined}
-							className={cn("h-11", errors.email && INVALID_CLASS)}
-							{...register("email")}
-						/>
-						<FieldError
-							id="login-email-error"
-							message={errors.email?.message}
-						/>
-					</FormField>
-
-					<FormField id="login-password" label={t.password}>
-						<PasswordInput
-							id="login-password"
-							autoComplete="current-password"
-							invalid={!!errors.password}
-							aria-describedby={
-								errors.password ? "login-password-error" : undefined
-							}
-							{...register("password")}
-						/>
-						<FieldError
-							id="login-password-error"
-							message={errors.password?.message}
-						/>
-					</FormField>
-
-					<Button
-						type="submit"
-						size="lg"
-						className="mt-3 h-11"
-						disabled={isSubmitting}
-					>
-						{isSubmitting && (
-							<Loader2
-								className="mr-2 size-4 animate-spin"
-								aria-hidden="true"
+				<form
+					onSubmit={submit}
+					noValidate
+					aria-busy={busy}
+					className="flex flex-col gap-2"
+				>
+					<fieldset disabled={busy} className="contents">
+						<FormField id="login-email" label={t.email}>
+							<Input
+								id="login-email"
+								type="email"
+								autoComplete="username"
+								autoFocus
+								placeholder={t.emailPlaceholder}
+								aria-invalid={!!errors.email}
+								aria-describedby={
+									errors.email ? "login-email-error" : undefined
+								}
+								className={cn("h-11", errors.email && INVALID_CLASS)}
+								{...register("email")}
 							/>
-						)}
-						{isSubmitting ? t.submitting : t.submit}
-					</Button>
+							<FieldError
+								id="login-email-error"
+								message={errors.email?.message}
+							/>
+						</FormField>
+
+						<FormField id="login-password" label={t.password}>
+							<PasswordInput
+								id="login-password"
+								autoComplete="current-password"
+								invalid={!!errors.password}
+								aria-describedby={
+									errors.password ? "login-password-error" : undefined
+								}
+								{...register("password")}
+							/>
+							<FieldError
+								id="login-password-error"
+								message={errors.password?.message}
+							/>
+						</FormField>
+
+						<Button
+							type="submit"
+							size="lg"
+							className="mt-3 h-11"
+							disabled={busy}
+						>
+							{busy && (
+								<Loader2
+									className="mr-2 size-4 animate-spin"
+									aria-hidden="true"
+								/>
+							)}
+							<span role="status">{busy ? t.submitting : t.submit}</span>
+						</Button>
+					</fieldset>
 				</form>
 			</div>
 
