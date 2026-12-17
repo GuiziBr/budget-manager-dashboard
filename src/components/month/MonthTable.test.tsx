@@ -163,9 +163,9 @@ describe("MonthTable sorting", () => {
 		await screen.findByText("Expense 1")
 		const buttons = within(screen.getAllByRole("row")[0]).getAllByRole("button")
 		expect(buttons.map((b) => b.textContent)).toEqual([
-			"Item",
-			"Category",
 			"Payment Type",
+			"Bank",
+			"Item",
 			"Due",
 			"Paid",
 			"Amount"
@@ -206,6 +206,28 @@ describe("MonthTable sorting", () => {
 		)
 	})
 
+	it("sorts by bank name", async () => {
+		mockPages(all)
+		const user = setup()
+		await screen.findByText("Expense 1")
+		await user.click(screen.getByRole("button", { name: "Bank" }))
+		expect(nav.push).toHaveBeenCalledWith(
+			"?period=2026-11&sortBy=bankName&sortOrder=asc",
+			{ scroll: false }
+		)
+	})
+
+	it("ignores a retired category sort in the address", async () => {
+		nav.search = "period=2026-11&sortBy=categoryName&sortOrder=asc"
+		const getPage = mockPages(all)
+		setup()
+		await screen.findByText("Expense 1")
+		expect(getPage).toHaveBeenCalledWith(
+			"expenses",
+			expect.objectContaining({ sortBy: "createdAt", sortOrder: "desc" })
+		)
+	})
+
 	it("restores the default on the third click", async () => {
 		nav.search = "period=2026-11&sortBy=amount&sortOrder=desc"
 		mockPages(all)
@@ -228,9 +250,9 @@ describe("MonthTable rows", () => {
 			.map((h) => h.textContent)
 		expect(headers).toEqual([
 			"#",
-			"Item",
-			"Category",
 			"Payment Type",
+			"Bank",
+			"Item",
 			"Due",
 			"Paid",
 			"Amount",
@@ -285,8 +307,8 @@ describe("MonthTable rows", () => {
 			"tr"
 		) as HTMLElement
 		const unpaid = screen.getByText("Expense 2").closest("tr") as HTMLElement
-		expect(within(paid).getByText("Housing")).toHaveClass("text-foreground")
-		expect(within(unpaid).getByText("Housing")).toHaveClass(
+		expect(within(paid).getByText("Credit Card")).toHaveClass("text-foreground")
+		expect(within(unpaid).getByText("Credit Card")).toHaveClass(
 			"text-muted-foreground"
 		)
 	})
@@ -297,7 +319,9 @@ describe("MonthTable rows", () => {
 		const row = (await screen.findByText("Expense 1")).closest(
 			"tr"
 		) as HTMLElement
-		expect(within(row).getByText("—")).toBeInTheDocument()
+		// Bank is empty too, so the table has two dashes: Bank, then Due
+		const cells = within(row).getAllByRole("cell")
+		expect(cells[4]).toHaveTextContent("—")
 	})
 
 	it("shows installment and recurring chips, and none for one-time", async () => {
@@ -328,9 +352,26 @@ describe("MonthTable rows", () => {
 	})
 
 	it("shows the real name of a deleted lookup as given by the API", async () => {
-		mockPages([expense(1, { category: { id: "x", name: "Old category" } })])
+		mockPages([expense(1, { bank: { id: "x", name: "Old bank" } })])
 		setup()
-		expect(await screen.findByText("Old category")).toBeInTheDocument()
+		expect(await screen.findByText("Old bank")).toBeInTheDocument()
+	})
+
+	it("shows the bank name, or a dash when there is none, and no category", async () => {
+		mockPages([
+			expense(1, { bank: { id: "b1", name: "CIBC" } }),
+			expense(2, { dueAt: null })
+		])
+		setup()
+		await screen.findByText("Expense 1")
+		const withBank = screen.getByText("Expense 1").closest("tr") as HTMLElement
+		const cells = within(withBank).getAllByRole("cell")
+		expect(cells[1]).toHaveTextContent("Credit Card")
+		expect(cells[2]).toHaveTextContent("CIBC")
+		expect(cells[3]).toHaveTextContent("Expense 1")
+		const noBank = screen.getByText("Expense 2").closest("tr") as HTMLElement
+		expect(within(noBank).getAllByRole("cell")[2]).toHaveTextContent("—")
+		expect(screen.queryByText("Housing")).toBeNull()
 	})
 
 	it("selects a row on click and keeps the checkbox and menu from selecting", async () => {

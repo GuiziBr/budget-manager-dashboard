@@ -88,7 +88,7 @@ export interface UpdateExpenseInput {
 	paidAt?: IsoDate | null
 }
 
-/** Keys `GET /expenses` can sort by. The two name keys come from BE-4. */
+/** Keys `GET /expenses` can sort by. The name keys come from BE-4 and the bank follow-up. */
 export type ExpenseSortBy =
 	| "description"
 	| "amount"
@@ -100,6 +100,7 @@ export type ExpenseSortBy =
 	| "updatedAt"
 	| "categoryName"
 	| "paymentTypeName"
+	| "bankName"
 
 /** A type alias, not an interface, so it can be passed as query params. */
 export type ExpenseListParams = {

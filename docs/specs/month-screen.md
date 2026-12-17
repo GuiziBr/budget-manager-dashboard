@@ -209,9 +209,9 @@ On a 390px screen Balance is one card, with Income and Expenses as two figures i
 | Column | Content |
 |---|---|
 | # | Installment: `n of N` (M-09). Recurring: icon and "Month 11" (M-10). One-time: empty |
-| Item | Description (fixed, narrower column) |
-| Category | The category as a small chip |
-| Payment type | Takes the remaining width |
+| Payment type | Payment type name |
+| Bank | Bank name, "—" when the expense has none |
+| Item | Description. Takes the remaining width |
 | Due | Date, "—" when none. Overdue dates in the danger colour (M-13) |
 | Paid | The paid control (M-12) and the paid date |
 | Amount | `CAD 1,450.00`, without a sign, in the regular text colour |
@@ -219,7 +219,7 @@ On a 390px screen Balance is one card, with Income and Expenses as two figures i
 4. **Envelopes are not in the table.** They live in the Envelopes card (M-04), which shows each one's spent vs allocated. There is no Spent column.
 5. There is **no total row**; the month's total expenses are on the Expenses summary card (M-04).
 6. The table has no title bar; it starts with the column headers.
-7. Bank, Store and Purchased are **not columns**: they are in the row details (M-08). Clicking a row opens them.
+7. Category, Store and Purchased are **not columns**: they are in the row details (M-08). Clicking a row opens them.
 8. At 390px each row shows the paid control, Item, the type chip, Due (or the paid date) and Amount.
 9. **Paid rows are dimmed** (muted text, half opacity) but stay in place; the paid control stays at full strength. Unpaid rows stand out.
 
@@ -250,20 +250,21 @@ On a 390px screen Balance is one card, with Income and Expenses as two figures i
 *As the budget owner, I want to sort by due date or amount sometimes, without losing my usual order.*
 
 **How it works**
-- These headers are sortable: **Item, Category, Payment, Due, Paid, Amount**. Clicking cycles ascending, descending, then back to the default order (newest first). There is no separate sort control.
+- These headers are sortable: **Payment, Bank, Item, Due, Paid, Amount**. Clicking cycles ascending, descending, then back to the default order (newest first). There is no separate sort control.
 - Sorting is done **by the server**, across all pages: the frontend sends `sortBy` and `sortOrder` with `GET /expenses`. Sorting only the page on screen is never done.
 
 | Header | `sortBy` |
 |---|---|
-| Item | `description` |
-| Category | `categoryName` |
 | Payment | `paymentTypeName` |
+| Bank | `bankName` |
+| Item | `description` |
 | Due | `dueAt` |
 | Paid | `paidAt` |
 | Amount | `amount` |
 
 - Rows without a value (no due date, unpaid) go **last in both directions**, as the API does.
-- Item, Category and Payment sort case-insensitively.
+- Payment, Bank and Item sort case-insensitively.
+- A `categoryName` sort left in the address or in storage from before is ignored and the default order is used.
 - **#** is a plain label and is never sortable.
 - Changing the sort goes back to page 1. The sort is kept in the address with the month and page, and remembered on this device.
 - The phone list has no headers, so it can't be sorted for now.
@@ -670,12 +671,13 @@ G-2, G-3, G-5 and G-6 were delivered by the backend on 2026-11-03 (plan size, lo
 
 | Question | Decision |
 |---|---|
-| Q-1 Show the category in the table? | Yes, as a small chip under the item (M-05) |
+| Q-1 Show the category in the table? | Not any more (2026-12-16): the category is in the row details (M-05, M-08) |
 | Q-2 Add rows to past months (migrating from the spreadsheet)? | Opened past months accept new expenses and incomes (M-25). Out of scope for now: opening a past month that was never opened, so those can't be opened or filled (M-02, M-25) |
 | Q-3 Envelope due date? | Envelopes have no due date. They can't be ticked off or become overdue (M-12, M-13) |
 | Q-4 Remember the store in the expense form? | No. Later (2026-11-12) the remembered values were dropped altogether (M-26) |
 | How does the open-month review save incomes? | One `POST /incomes` per income, after the month is created (M-02). Backend change under review (BE-1) |
 | Which incomes can be copied when opening a month? | Only last month's salary incomes (M-02) |
+| Columns reorder (2026-12-16) | Desktop table: Category column removed (still in the row details); Payment type moves to second, Bank is added third and is sortable (`bankName`); Item takes the remaining width (M-05, M-06). Phone rows unchanged |
 | Simplification (2026-10-30) | Incomes move off the page into an income panel opened from the Income card (M-07). Bank, Store and Purchased leave the table for the row details panel, opened by clicking a row (M-05, M-08). Envelopes stay mixed in the list; their spend shows under the item, and the Spent column is removed (M-11). Paid rows are dimmed (M-05, M-12) |
 | Design tweaks (2026-10-30) | No "Current month" badge. Summary order: Income, Expenses, Balance (M-04). Category gets its own column and Item is narrower; the Spent column returns, right of Amount; expense amounts use the regular text colour instead of red (M-05, M-11). All table cells are left-aligned; the spend bar sits above the spent amount. No total row: the Expenses card holds the total (M-05). Every column is sortable (M-06). An Envelopes card under the summary shows all envelopes' spent vs allocated at once, instead of one card per envelope or a carousel (M-04) |
 | Server-side pagination (2026-11-02) | The table is paginated on the server, 10 rows per page, newest first (M-05). Envelope rows and the Spent column leave the table; envelopes live in the Envelopes card (resolves U-3). The API sorts across pages (`sortBy`, `sortOrder`), so every header except # is sortable; Category and Payment use the names BE-4 delivered (M-06). The Expenses card uses `totalAmount` from the expenses response, with no extra request (M-04) |
