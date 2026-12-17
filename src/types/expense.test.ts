@@ -140,6 +140,7 @@ test("ExpenseSortBy lists the keys the API sorts by", () => {
 		| "updatedAt"
 		| "categoryName"
 		| "paymentTypeName"
+		| "bankName"
 	>()
 	const params: ExpenseListParams = {
 		// @ts-expect-error the API sorts by category name, not by the nested object

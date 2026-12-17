@@ -47,9 +47,9 @@ const headerCell =
 
 const columns = [
 	{ key: "number", width: "w-[100px]" },
-	{ key: "item", width: "w-[200px]" },
-	{ key: "category", width: undefined },
 	{ key: "payment", width: "w-[150px]" },
+	{ key: "bank", width: "w-[140px]" },
+	{ key: "item", width: undefined },
 	{ key: "due", width: "w-[110px]" },
 	{ key: "paid", width: "w-[140px]" },
 	{ key: "amount", width: "w-[130px]" },

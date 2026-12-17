@@ -75,6 +75,12 @@ describe("useMonthSort", () => {
 		)
 	})
 
+	it("ignores a retired category sort", () => {
+		nav.search = "period=2026-11&sortBy=categoryName&sortOrder=asc"
+		const { result } = renderHook(() => useMonthSort())
+		expect(result.current.sort).toBeNull()
+	})
+
 	it("goes descending on the second click", () => {
 		nav.search = "period=2026-11&sortBy=dueAt&sortOrder=asc"
 		const { result } = renderHook(() => useMonthSort())

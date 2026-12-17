@@ -1,8 +1,7 @@
 import type { ExpenseListParams, ExpenseSortBy, SortOrder } from "@/types"
 
 /** Sortable table headers. Named after the headers, so the UI never touches an API key. */
-export type SortColumn =
-	"item" | "category" | "payment" | "due" | "paid" | "amount"
+export type SortColumn = "item" | "payment" | "bank" | "due" | "paid" | "amount"
 
 /** `null` is the default order. */
 export type SortState = { column: SortColumn; order: SortOrder } | null
@@ -14,8 +13,8 @@ type SortParams = Required<Pick<ExpenseListParams, "sortBy" | "sortOrder">>
 /** Header to API key. Typed against `ExpenseSortBy`, so a key the API lacks doesn't compile. */
 export const SORT_KEYS: Record<SortColumn, ExpenseSortBy> = {
 	item: "description",
-	category: "categoryName",
 	payment: "paymentTypeName",
+	bank: "bankName",
 	due: "dueAt",
 	paid: "paidAt",
 	amount: "amount"

@@ -13,8 +13,8 @@ import {
 
 const KEYS = [
 	["item", "description"],
-	["category", "categoryName"],
 	["payment", "paymentTypeName"],
+	["bank", "bankName"],
 	["due", "dueAt"],
 	["paid", "paidAt"],
 	["amount", "amount"]
@@ -110,6 +110,7 @@ describe("parseSort", () => {
 
 	it.each([
 		["an unknown key", "category", "asc"],
+		["the retired category sort", "categoryName", "asc"],
 		["the default key", "createdAt", "asc"],
 		["an invalid order", "dueAt", "up"],
 		["a missing order", "dueAt", null],
