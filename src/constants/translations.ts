@@ -228,9 +228,9 @@ export const translations = {
 			addButtonHint: "Drag to move, or use the arrow keys",
 			columns: {
 				number: "#",
-				item: "Item",
-				category: "Category",
 				payment: "Payment Type",
+				bank: "Bank",
+				item: "Item",
 				due: "Due",
 				paid: "Paid",
 				amount: "Amount",

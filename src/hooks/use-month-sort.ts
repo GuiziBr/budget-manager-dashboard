@@ -47,8 +47,13 @@ export function useMonthSort() {
 
 	const sortBy = searchParams.get("sortBy")
 	const sortOrder = searchParams.get("sortOrder")
+	// Any sort in the address wins, even one that is no longer offered (it then
+	// means the default order); the remembered sort only applies without one.
 	const sort = useMemo(
-		() => parseSort(sortBy, sortOrder) ?? parseStored(stored),
+		() =>
+			sortBy !== null || sortOrder !== null
+				? parseSort(sortBy, sortOrder)
+				: parseStored(stored),
 		[sortBy, sortOrder, stored]
 	)
 

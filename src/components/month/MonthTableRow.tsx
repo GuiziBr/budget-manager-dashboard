@@ -2,7 +2,6 @@
 
 import { CircleAlert, EllipsisVertical } from "lucide-react"
 import { ExpenseTypeChip } from "@/components/month/ExpenseTypeChip"
-import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
 	DropdownMenu,
@@ -90,6 +89,12 @@ export function MonthTableRow({
 			<td className={cn(cell, dim)}>
 				<ExpenseTypeChip row={row} />
 			</td>
+			<td className={cn(cell, dim, "truncate text-[13px]", muted)}>
+				{row.paymentType}
+			</td>
+			<td className={cn(cell, dim, "truncate text-[13px]", muted)}>
+				{row.bank ?? t.noDate}
+			</td>
 			<td className={cn(cell, dim)}>
 				<button
 					type="button"
@@ -101,19 +106,6 @@ export function MonthTableRow({
 				>
 					{expense.description}
 				</button>
-			</td>
-			<td className={cn(cell, dim)}>
-				<Badge
-					className={cn(
-						"px-2 py-0.5 text-[11px]",
-						!row.unpaid && "text-foreground"
-					)}
-				>
-					{row.category}
-				</Badge>
-			</td>
-			<td className={cn(cell, dim, "truncate text-[13px]", muted)}>
-				{row.paymentType}
 			</td>
 			<td className={cn(cell, dim, "whitespace-nowrap text-[13px]")}>
 				{row.overdue ? (
