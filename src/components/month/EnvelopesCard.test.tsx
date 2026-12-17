@@ -53,6 +53,24 @@ describe("EnvelopesCard", () => {
 		expect(screen.getByText("1 over budget")).toBeInTheDocument()
 	})
 
+	it("shifts each bar toward danger as spend nears the budget", async () => {
+		mockApi([
+			env("e1", "c1", 100, 40),
+			env("e2", "c2", 100, 75),
+			env("e3", "c3", 100, 100)
+		])
+		setup()
+		await screen.findAllByRole("listitem")
+		const fill = (name: string) =>
+			(
+				screen.getByRole("progressbar", { name })
+					.firstElementChild as HTMLElement
+			).style.backgroundColor
+		expect(fill("Groceries")).toContain("var(--danger) 0%")
+		expect(fill("Dining")).toContain("var(--danger) 50%")
+		expect(fill("Fun")).toContain("var(--danger) 100%")
+	})
+
 	it("shows a dash and no bar when spend is unavailable", async () => {
 		mockApi([env("e1", "c1", 500, null)])
 		setup()

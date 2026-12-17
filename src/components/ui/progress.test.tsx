@@ -70,3 +70,19 @@ describe("Progress", () => {
 		expect(indicator()).not.toHaveClass("bg-primary-text")
 	})
 })
+
+describe("Progress dangerMix", () => {
+	it("blends the danger token into the fill colour", () => {
+		render(<Progress value={75} dangerMix={50} aria-label="Bar" />)
+
+		expect(indicator().style.backgroundColor).toBe(
+			"color-mix(in srgb, var(--danger) 50%, var(--primary-text))"
+		)
+	})
+
+	it("leaves the variant colour alone without dangerMix", () => {
+		render(<Progress value={75} aria-label="Bar" />)
+
+		expect(indicator().style.backgroundColor).toBe("")
+	})
+})
