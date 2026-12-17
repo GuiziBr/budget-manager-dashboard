@@ -45,6 +45,8 @@ const scrollFrame = `${frame} lg:flex lg:min-h-[240px] lg:shrink lg:flex-col`
 const headerCell =
 	"sticky top-0 z-10 bg-background px-4 py-0 text-left font-semibold text-[13px] text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]"
 
+// Item has no width of its own: it gets what the fixed columns leave. The table's min-width
+// (fixed columns 822px + 200px) keeps Item readable; below that the frame scrolls sideways.
 const columns = [
 	{ key: "number", width: "w-[100px]" },
 	{ key: "payment", width: "w-[150px]" },
@@ -187,7 +189,10 @@ export function MonthTable({
 	return (
 		<div className={scrollFrame}>
 			<div className={cn("lg:min-h-0 lg:overflow-y-auto", fade)}>
-				<table aria-label={t.label} className="w-full table-fixed">
+				<table
+					aria-label={t.label}
+					className="w-full min-w-[1022px] table-fixed"
+				>
 					<colgroup>
 						{columns.map(({ key, width }) => (
 							<col key={key} className={width} />
